@@ -32,10 +32,10 @@ public class ServiceChargeService {
 
     private final ChargeRuleRepository chargeRuleRepository;
     private final ServiceChargeRepository serviceChargeRepository;
-    private final BuildingRepository buildingRepository;
     private final ApartmentRepository apartmentRepository;
     private final ServiceChargeMapper serviceChargeMapper;
     private final AuthService authService;
+    private final DirectoryAccessService directoryAccess;
 
     // ------------------------------------------------------------------
     // Charge rules (configurable per building)
@@ -56,7 +56,7 @@ public class ServiceChargeService {
             throw new IllegalArgumentException("Amount must be zero or more");
         }
 
-        Building building = findBuilding(request.buildingId());
+        Building building = requireManagedBuilding(request.buildingId());
 
         ChargeRule rule = new ChargeRule();
         rule.setBuilding(building);
@@ -71,7 +71,7 @@ public class ServiceChargeService {
 
     @Transactional(readOnly = true)
     public List<ChargeRuleResponse> getRules(Long buildingId) {
-        findBuilding(buildingId);
+        requireManagedBuilding(buildingId);
         return chargeRuleRepository.findByBuildingIdOrderByIdAsc(buildingId).stream()
                 .map(serviceChargeMapper::toRuleResponse)
                 .toList();
@@ -81,6 +81,7 @@ public class ServiceChargeService {
     public ChargeRuleResponse setRuleActive(Long ruleId, boolean active) {
         ChargeRule rule = chargeRuleRepository.findById(ruleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Charge rule not found with ID: " + ruleId));
+        requireManagedBuilding(rule.getBuilding().getId());
         rule.setActive(active);
         return serviceChargeMapper.toRuleResponse(chargeRuleRepository.save(rule));
     }
@@ -89,6 +90,7 @@ public class ServiceChargeService {
     public void deleteRule(Long ruleId) {
         ChargeRule rule = chargeRuleRepository.findById(ruleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Charge rule not found with ID: " + ruleId));
+        requireManagedBuilding(rule.getBuilding().getId());
         // Past bills keep their own copy of the rule name/amount, so deleting is safe.
         chargeRuleRepository.delete(rule);
     }
@@ -103,7 +105,7 @@ public class ServiceChargeService {
             throw new IllegalArgumentException("buildingId is required");
         }
         LocalDate billingMonth = parseMonth(request.month());
-        Building building = findBuilding(request.buildingId());
+        Building building = requireManagedBuilding(request.buildingId());
 
         List<ChargeRule> rules = chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(building.getId());
         if (rules.isEmpty()) {
@@ -186,7 +188,7 @@ public class ServiceChargeService {
 
     @Transactional(readOnly = true)
     public List<ServiceChargeResponse> getCharges(Long buildingId, String month) {
-        findBuilding(buildingId);
+        requireManagedBuilding(buildingId);
         List<ServiceCharge> list;
         if (month != null && !month.isBlank()) {
             list = serviceChargeRepository
@@ -238,8 +240,7 @@ public class ServiceChargeService {
         }
     }
 
-    private Building findBuilding(Long buildingId) {
-        return buildingRepository.findById(buildingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Building not found with ID: " + buildingId));
+    private Building requireManagedBuilding(Long buildingId) {
+        return directoryAccess.requireManagementAccess(directoryAccess.currentActor(), buildingId);
     }
 }
