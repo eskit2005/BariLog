@@ -256,7 +256,6 @@ export const markAgreementNoted = (id) =>
 // Expiry reminders (notices + agreements expiring within N days)
 export const getExpiryReminders = (days = 30) => apiFetch(`/documents/expiring?days=${days}`);
 
-<<<<<<< HEAD
 // ----------------- Service Charges API (Feature 05) -----------------
 export const getChargeRules = (buildingId) => {
   if (!buildingId || buildingId === 'null') return Promise.resolve([]);
@@ -293,7 +292,6 @@ export const getServiceCharges = (buildingId, month) => {
 };
 
 export const getMyServiceCharges = () => apiFetch('/service-charges/my');
-=======
 // Resident directory and building assignments
 export const getDirectoryBuildings = (options = {}) => apiFetch('/directory/buildings', options);
 export const getDirectoryPreferences = (options = {}) => apiFetch('/directory/me/preferences', options);
@@ -316,4 +314,3 @@ export const getSecurityAssignments = (id, options = {}) => apiFetch(`${director
 export const assignBuildingSecurity = (id, guardId, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments/${accountId(guardId)}`, {...options, method:'PUT'});
 export const revokeBuildingSecurity = (id, guardId, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments/${accountId(guardId)}`, {...options, method:'DELETE'});
 export const assignBuildingManager = (id, managerId, options = {}) => apiFetch(`${directoryPath(id)}/manager`, {...options, method:'PUT', body:JSON.stringify({managerId:accountId(managerId)})});
->>>>>>> origin/main
