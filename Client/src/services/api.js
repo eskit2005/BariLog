@@ -2,7 +2,9 @@ const API_BASE = '/api';
 
 let memoryToken = localStorage.getItem('barilog_token') || null;
 
-export const setAuthToken = (token) => {
+let sessionVersion = 0;
+let refreshPromise = null;
+const persistToken = (token) => {
   memoryToken = token;
   if (token) {
     localStorage.setItem('barilog_token', token);
@@ -11,9 +13,23 @@ export const setAuthToken = (token) => {
   }
 };
 
+export const setAuthToken = (token) => {
+  sessionVersion++;
+  persistToken(token);
+};
 export const getAuthToken = () => memoryToken;
 
+async function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE}/auth/refresh`, {method: 'GET', credentials: 'include'})
+      .then(async response => response.ok ? (await response.json()).accessToken : null)
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
 export async function apiFetch(endpoint, options = {}) {
+  const requestSession = sessionVersion;
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
@@ -23,7 +39,7 @@ export async function apiFetch(endpoint, options = {}) {
     headers['Authorization'] = `Bearer ${memoryToken}`;
   }
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
+  let response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers,
     credentials: 'include',
@@ -32,26 +48,36 @@ export async function apiFetch(endpoint, options = {}) {
   if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh')) {
     // Attempt refresh
     try {
-      const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'GET',
-        credentials: 'include',
-      });
-      if (refreshRes.ok) {
-        const { accessToken } = await refreshRes.json();
-        setAuthToken(accessToken);
+      const accessToken = await refreshAccessToken();
+      if (options.signal?.aborted || sessionVersion !== requestSession) throw new DOMException('Aborted', 'AbortError');
+      if (accessToken) {
+        persistToken(accessToken);
         headers['Authorization'] = `Bearer ${accessToken}`;
-        return fetch(`${API_BASE}${endpoint}`, { ...options, headers, credentials: 'include' });
+        response = await fetch(`${API_BASE}${endpoint}`, { ...options, headers, credentials: 'include' });
+      } else {
+        if (sessionVersion === requestSession) setAuthToken(null);
       }
-    } catch {
-      setAuthToken(null);
+    } catch (error) {
+      if (error.name === 'AbortError') throw error;
+      if (sessionVersion === requestSession) setAuthToken(null);
     }
   }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
+    let defaultMsg = 'API request failed';
+    if (response.status === 401) {
+      defaultMsg = 'Your session has expired. Please sign in again.';
+    } else if (response.status === 403) {
+      defaultMsg = 'Access denied. You do not have permission for this request.';
+    } else if (response.status === 404) {
+      defaultMsg = 'The requested resource was not found.';
+    } else if (response.status >= 500) {
+      defaultMsg = 'Server encountered an error. Please try again.';
+    }
     throw {
       status: response.status,
-      message: errorData.message || (errorData.errors ? errorData.errors.join(', ') : 'API request failed'),
+      message: errorData.message || (errorData.errors ? errorData.errors.join(', ') : defaultMsg),
       errors: errorData.errors || [],
     };
   }
@@ -75,6 +101,8 @@ export const register = (payload) =>
     method: 'POST',
     body: JSON.stringify(payload),
   });
+
+export const getUsers = () => apiFetch('/users');
 
 export const fetchMe = () => apiFetch('/auth/me');
 
@@ -228,6 +256,7 @@ export const markAgreementNoted = (id) =>
 // Expiry reminders (notices + agreements expiring within N days)
 export const getExpiryReminders = (days = 30) => apiFetch(`/documents/expiring?days=${days}`);
 
+<<<<<<< HEAD
 // ----------------- Service Charges API (Feature 05) -----------------
 export const getChargeRules = (buildingId) => {
   if (!buildingId || buildingId === 'null') return Promise.resolve([]);
@@ -264,3 +293,27 @@ export const getServiceCharges = (buildingId, month) => {
 };
 
 export const getMyServiceCharges = () => apiFetch('/service-charges/my');
+=======
+// Resident directory and building assignments
+export const getDirectoryBuildings = (options = {}) => apiFetch('/directory/buildings', options);
+export const getDirectoryPreferences = (options = {}) => apiFetch('/directory/me/preferences', options);
+export const updateDirectoryPreferences = (payload, options = {}) => apiFetch('/directory/me/preferences', {...options, method:'PUT', body:JSON.stringify(payload)});
+export const getMyEmergencyDetails = (options = {}) => apiFetch('/directory/me/emergency', options);
+export const updateMyEmergencyDetails = (payload, options = {}) => apiFetch('/directory/me/emergency', {...options, method:'PUT', body:JSON.stringify(payload)});
+export const updateMyPhoneNumber = (phoneNumber, options = {}) => apiFetch('/directory/me/phone', {...options, method:'PUT', body:JSON.stringify({ phoneNumber })});
+const directoryPath = (buildingId) => {
+  if (!Number.isInteger(Number(buildingId)) || Number(buildingId) < 1) throw new Error('A valid building is required');
+  return `/buildings/${Number(buildingId)}`;
+};
+const accountId = (id) => {
+  if (!Number.isInteger(Number(id)) || Number(id) < 1) throw new Error('A valid account ID is required');
+  return Number(id);
+};
+export const getResidentDirectory = (id, options = {}) => apiFetch(`${directoryPath(id)}/directory`, options);
+export const getResidentEmergency = (id, residentId, options = {}) => apiFetch(`${directoryPath(id)}/directory/${accountId(residentId)}/emergency`, options);
+export const updateResidentEmergency = (id, residentId, payload, options = {}) => apiFetch(`${directoryPath(id)}/directory/${accountId(residentId)}/emergency`, {...options, method:'PUT', body:JSON.stringify(payload)});
+export const getSecurityAssignments = (id, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments`, options);
+export const assignBuildingSecurity = (id, guardId, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments/${accountId(guardId)}`, {...options, method:'PUT'});
+export const revokeBuildingSecurity = (id, guardId, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments/${accountId(guardId)}`, {...options, method:'DELETE'});
+export const assignBuildingManager = (id, managerId, options = {}) => apiFetch(`${directoryPath(id)}/manager`, {...options, method:'PUT', body:JSON.stringify({managerId:accountId(managerId)})});
+>>>>>>> origin/main

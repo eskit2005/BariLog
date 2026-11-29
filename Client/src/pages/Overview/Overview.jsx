@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, ShieldCheck, FileText } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -10,6 +10,14 @@ export const Overview = () => {
 
   const modules = [
     {
+      title: 'Resident Directory',
+      feature: 'Feature 04 (Active)',
+      desc: 'Building-scoped resident phonebook, contact sharing preferences, and authorized emergency contacts register.',
+      icon: Users,
+      path: '/directory',
+      ready: true,
+    },
+    {
       title: isManager ? 'Apartment Registry & Occupancy' : 'Building Directory & Units',
       feature: 'Feature 01 (Active)',
       desc: isManager
@@ -17,6 +25,14 @@ export const Overview = () => {
         : 'View building elevation layout, flat numbers, physical specifications, and authorized community directory.',
       icon: Building2,
       path: '/apartments',
+      ready: true,
+    },
+    {
+      title: 'Documents & Repository',
+      feature: 'Feature 03 (Active)',
+      desc: 'Digital repository for official bylaws, community notices, maintenance agreements, and resident complaints.',
+      icon: FileText,
+      path: '/documents',
       ready: true,
     },
     {

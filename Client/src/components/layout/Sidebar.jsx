@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { 
   Building2, 
   FileText, 
@@ -29,6 +29,7 @@ export const Sidebar = ({ user, onLogout }) => {
   const navItems = [
     { label: 'Overview', to: '/', icon: Home, end: true },
     { label: 'Apartment Registry', to: '/apartments', icon: Building2 },
+    ...(user?.role !== 'STAFF' ? [{ label: 'Resident Directory', to: '/directory', icon: ShieldCheck }] : []),
     { label: 'Documents & Repository', to: '/documents', icon: FileText },
     { label: 'Finance & Ledger', to: '/finance', icon: Receipt },
     { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
@@ -40,7 +41,9 @@ export const Sidebar = ({ user, onLogout }) => {
     <aside style={styles.sidebar}>
       {/* Brand Header */}
       <div style={styles.brandContainer}>
-        <Logo size={28} showWordmark={true} />
+        <Link to="/" style={{ textDecoration: 'none', color: 'inherit', display: 'inline-flex' }}>
+          <Logo size={28} showWordmark={true} />
+        </Link>
       </div>
 
       {/* Navigation Groups */}
