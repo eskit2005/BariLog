@@ -5,6 +5,7 @@ import {
   FileText, 
   Home, 
   Receipt, 
+  Users,
   Wrench, 
   ShieldCheck, 
   BarChart3, 
@@ -26,9 +27,12 @@ export const Sidebar = ({ user, onLogout }) => {
     }
   };
 
+  const isManager = user?.role === 'MANAGER' || user?.role === 'ADMIN';
+
   const navItems = [
     { label: 'Overview', to: '/', icon: Home, end: true },
     { label: 'Apartment Registry', to: '/apartments', icon: Building2 },
+    ...(isManager ? [{ label: 'Residency & Tenancy', to: '/residents', icon: Users }] : []),
     ...(user?.role !== 'STAFF' ? [{ label: 'Resident Directory', to: '/directory', icon: ShieldCheck }] : []),
     { label: 'Documents & Repository', to: '/documents', icon: FileText },
     { label: 'Finance & Ledger', to: '/finance', icon: Receipt },
