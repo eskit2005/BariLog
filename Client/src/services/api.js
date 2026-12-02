@@ -385,3 +385,29 @@ export const getSecurityAssignments = (id, options = {}) => apiFetch(`${director
 export const assignBuildingSecurity = (id, guardId, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments/${accountId(guardId)}`, {...options, method:'PUT'});
 export const revokeBuildingSecurity = (id, guardId, options = {}) => apiFetch(`${directoryPath(id)}/security-assignments/${accountId(guardId)}`, {...options, method:'DELETE'});
 export const assignBuildingManager = (id, managerId, options = {}) => apiFetch(`${directoryPath(id)}/manager`, {...options, method:'PUT', body:JSON.stringify({managerId:accountId(managerId)})});
+
+// ----------------- Guest Ashbe API (visitor pre-approval & gate entry) -----------------
+export const getGuestPasses = () => apiFetch('/guest-passes');
+
+export const createGuestPass = (payload) =>
+  apiFetch('/guest-passes', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const decideGuestPass = (id, payload) =>
+  apiFetch(`/guest-passes/${id}/decision`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const cancelGuestPass = (id) =>
+  apiFetch(`/guest-passes/${id}/cancel`, {
+    method: 'PATCH',
+  });
+
+export const verifyGuestCode = (code) =>
+  apiFetch('/guest-passes/verify', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });

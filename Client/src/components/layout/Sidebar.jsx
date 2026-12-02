@@ -8,10 +8,12 @@ import {
   Users,
   Wrench, 
   ShieldCheck, 
+  DoorOpen, 
   BarChart3, 
   LogOut 
 } from 'lucide-react';
 import Logo from '../common/Logo';
+import useGuestAshbeBadge from '../../hooks/useGuestAshbeBadge';
 
 export const Sidebar = ({ user, onLogout }) => {
   const navigate = useNavigate();
@@ -28,6 +30,7 @@ export const Sidebar = ({ user, onLogout }) => {
   };
 
   const isManager = user?.role === 'MANAGER' || user?.role === 'ADMIN';
+  const guestAshbeCount = useGuestAshbeBadge(user);
 
   const navItems = [
     { label: 'Overview', to: '/', icon: Home, end: true },
@@ -37,7 +40,9 @@ export const Sidebar = ({ user, onLogout }) => {
     { label: 'Documents & Repository', to: '/documents', icon: FileText },
     { label: 'Finance & Ledger', to: '/finance', icon: Receipt },
     { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
-    { label: 'Gate & Visitors', to: '/security', icon: ShieldCheck, badge: 'Soon' },
+    ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
+      ? [{ label: 'Guest Ashbe', to: '/guests', icon: DoorOpen, count: guestAshbeCount }]
+      : []),
     { label: 'Audit & Analytics', to: '/analytics', icon: BarChart3, badge: 'Soon' },
   ];
 
@@ -69,6 +74,11 @@ export const Sidebar = ({ user, onLogout }) => {
                 <Icon size={18} style={styles.navIcon} />
                 <span style={{ flex: 1 }}>{item.label}</span>
                 {item.badge && <span style={styles.badge}>{item.badge}</span>}
+                {item.count > 0 && (
+                  <span style={countBadgeStyle} title={`${item.count} new`}>
+                    {item.count > 9 ? '9+' : item.count}
+                  </span>
+                )}
               </NavLink>
             );
           })}
@@ -212,3 +222,18 @@ const styles = {
 };
 
 export default Sidebar;
+
+// Red notification count (used by Guest Ashbe)
+const countBadgeStyle = {
+  minWidth: '20px',
+  height: '20px',
+  padding: '0 6px',
+  borderRadius: '999px',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: '11px',
+  fontWeight: 700,
+  color: '#FFFFFF',
+  backgroundColor: 'var(--status-vacant-text)',
+};

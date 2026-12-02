@@ -969,6 +969,7 @@ function Assignments({ buildingId }) {
   const [guard, setGuard] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [securityUsers, setSecurityUsers] = useState([]);
 
   useEffect(() => {
     const c = new AbortController();
@@ -980,6 +981,21 @@ function Assignments({ buildingId }) {
       });
     return () => c.abort();
   }, [buildingId]);
+
+  // Registered security accounts for the dropdown (same user list the apartment forms use)
+  useEffect(() => {
+    api
+      .getUsers()
+      .then((data) =>
+        setSecurityUsers(
+          (Array.isArray(data) ? data : []).filter((u) => u.role === 'SECURITY' && u.isActive !== false)
+        )
+      )
+      .catch(() => setSecurityUsers([]));
+  }, []);
+
+  const assignedIds = new Set(rows.map((r) => String(r.securityUserId)));
+  const availableGuards = securityUsers.filter((u) => !assignedIds.has(String(u.id)));
 
   async function action(id, remove = false) {
     setBusy(true);
@@ -1015,16 +1031,22 @@ function Assignments({ buildingId }) {
         }}
         style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}
       >
-        <input
-          type="number"
-          min="1"
+        <select
           required
-          placeholder="Security Account ID"
           className="search-input"
-          style={{ width: 'auto', minWidth: '220px' }}
+          style={{ width: 'auto', minWidth: '260px' }}
           value={guard}
           onChange={(e) => setGuard(e.target.value)}
-        />
+        >
+          <option value="">
+            {availableGuards.length ? 'Select a security account' : 'No unassigned security accounts'}
+          </option>
+          {availableGuards.map((u) => (
+            <option key={u.id} value={u.id}>
+              #{u.id} {u.name}{u.email ? ` · ${u.email}` : ''}
+            </option>
+          ))}
+        </select>
         <button type="submit" className="save-privacy-btn" disabled={busy}>
           <Plus size={15} />
           <span>Assign security</span>
