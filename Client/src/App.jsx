@@ -9,6 +9,7 @@ import Overview from './pages/Overview/Overview';
 import ResidentDirectory from './pages/ResidentDirectory/ResidentDirectory';
 import DocumentRepository from './pages/DocumentRepository/DocumentRepository';
 import ServiceCharges from './pages/ServiceCharges/ServiceCharges';
+import ResidentManagementView from './pages/ResidentManagement/ResidentManagementView';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -50,6 +51,7 @@ export const App = () => {
           >
             <Route index element={<Overview />} />
             <Route path="apartments" element={<ApartmentRegistry />} />
+            <Route path="residents" element={<ResidentManagementView />} />
             <Route path="directory" element={<ResidentDirectory />} />
             <Route path="documents" element={<DocumentRepository />} />
             <Route path="finance" element={<ServiceCharges />} />

@@ -292,6 +292,77 @@ export const getServiceCharges = (buildingId, month) => {
 };
 
 export const getMyServiceCharges = () => apiFetch('/service-charges/my');
+
+// ----------------- Residency & Tenancy API (Feature 02) -----------------
+export const getResidentProfiles = (buildingId) => {
+  const qs = buildingId && buildingId !== 'null' ? `?buildingId=${buildingId}` : '';
+  return apiFetch(`/residents${qs}`);
+};
+
+export const getResidentProfile = (id) => {
+  if (!id || id === 'null') throw new Error('Resident profile ID is required');
+  return apiFetch(`/residents/${id}`);
+};
+
+export const createResidentProfile = (payload) =>
+  apiFetch('/residents', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateResidentProfile = (id, payload) => {
+  if (!id || id === 'null') throw new Error('Resident profile ID is required');
+  return apiFetch(`/residents/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const getTenancies = (params = {}) => {
+  const query = new URLSearchParams();
+  if (params.buildingId && params.buildingId !== 'null') query.append('buildingId', params.buildingId);
+  if (params.apartmentId && params.apartmentId !== 'null') query.append('apartmentId', params.apartmentId);
+  if (params.residentProfileId && params.residentProfileId !== 'null') query.append('residentProfileId', params.residentProfileId);
+  if (params.status && params.status !== 'ALL') query.append('status', params.status);
+  const qs = query.toString();
+  return apiFetch(`/tenancies${qs ? `?${qs}` : ''}`);
+};
+
+export const getTenancy = (id) => {
+  if (!id || id === 'null') throw new Error('Tenancy ID is required');
+  return apiFetch(`/tenancies/${id}`);
+};
+
+export const createTenancy = (payload) =>
+  apiFetch('/tenancies', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateTenancy = (id, payload) => {
+  if (!id || id === 'null') throw new Error('Tenancy ID is required');
+  return apiFetch(`/tenancies/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const scheduleTenancyInspections = (id, payload) => {
+  if (!id || id === 'null') throw new Error('Tenancy ID is required');
+  return apiFetch(`/tenancies/${id}/inspections`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const terminateTenancy = (id, payload) => {
+  if (!id || id === 'null') throw new Error('Tenancy ID is required');
+  return apiFetch(`/tenancies/${id}/terminate`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+};
+
 // Resident directory and building assignments
 export const getDirectoryBuildings = (options = {}) => apiFetch('/directory/buildings', options);
 export const getDirectoryPreferences = (options = {}) => apiFetch('/directory/me/preferences', options);
