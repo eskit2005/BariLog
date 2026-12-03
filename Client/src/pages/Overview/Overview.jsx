@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, ShieldCheck, FileText } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, FileText, Landmark } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -36,12 +36,20 @@ export const Overview = () => {
       ready: true,
     },
     {
-      title: 'Finance & Automated Billing',
-      feature: 'Features 05–08',
-      desc: 'Area-based monthly service charge generation, online payment records, expense tracking, and resident transparency dashboard.',
+      title: 'Financial Transparency',
+      feature: 'Feature 08 (Active)',
+      desc: 'Read-only building ledger of approved income vs. expenses, reserve funds, anonymized dues, and downloadable PDF/CSV statements.',
+      icon: Landmark,
+      path: '/transparency',
+      ready: true,
+    },
+    {
+      title: 'Service Charge Billing',
+      feature: 'Feature 05 (Active)',
+      desc: 'Configurable charge rules (fixed, per-sqft, shared utility) and automated monthly service charge generation.',
       icon: Receipt,
       path: '/finance',
-      ready: false,
+      ready: true,
     },
     {
       title: 'Maintenance & SLA Telemetry',

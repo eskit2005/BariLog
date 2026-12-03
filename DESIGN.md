@@ -20,6 +20,7 @@ This file guides the visual identity, component styling, and future interface pa
 | Unit details and history | `Client/src/components/apartment/UnitSlideOver.jsx` |
 | Rules, notices, complaints, agreements | `Client/src/pages/DocumentRepository/DocumentRepository.jsx` |
 | Resident directory & emergency contacts | `Client/src/pages/ResidentDirectory/ResidentDirectory.jsx` |
+| Financial transparency dashboard | `Client/src/pages/FinancialTransparency/FinancialTransparency.jsx` |
 
 ---
 

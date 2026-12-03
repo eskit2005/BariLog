@@ -219,10 +219,10 @@ Statuses describe this checkout. Existing assignees are retained. Partial implem
 | | 02 | Resident and Tenancy Management | — | Partial: apartment/user links only |
 | | 03 | Digital Document Repository | — | Partial: structured records; no file storage |
 | | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented: directory, consent and emergency access** |
-| **B. Finance & Transparency** | 05 | Automated Monthly Service Charge Generation | — | Planned |
+| **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | — | **Implemented** |
 | | 06 | Bill Payment & Digital Receipt Management | — | Planned |
 | | 07 | Expense & Budget Category Tracking | — | Planned |
-| | 08 | Financial Transparency Dashboard | — | Planned |
+| | **08** | **Financial Transparency Dashboard** | **Ibrahim** | **Implemented** |
 | **C. Maintenance & Resources** | 09 | Maintenance Complaint & Ticketing System | — | Partial: OPEN → RESOLVED only |
 | | 10 | Work Assignment & SLA Tracking | — | Planned |
 | | 11 | Preventive Maintenance Scheduler | — | Planned |
@@ -528,3 +528,16 @@ Directory API: `GET /api/directory/buildings`; `GET|PUT /api/directory/me/prefer
 See [verification and usage](docs/verification/feature-04-resident-directory.md) for commands, tested scope, and manual acceptance checks.
 
 Study the implementation with the [Feature 04 learning guide](docs/learning/feature-04-learning-guide.md), or its [rendered-diagram edition](docs/learning/feature-04-learning-guide-rendered.md). It includes source links, request flows, database relationships, privacy decisions, and exercises.
+
+---
+
+## Financial Transparency Dashboard (Feature 08)
+
+Open `/transparency` to view the building-scoped, read-only financial transparency portal (managers/admins also get controls to record approved income/expense entries and update sinking/reserve fund balances).
+
+- **Approved Income & Expenditure Summaries**: Combines paid service charges (Feature 05) with approved ledger income/expense entries (`financial_records`) for both **Monthly** and **Annual** views.
+- **Sinking & Reserve Funds**: Tracks building sinking fund balance, general reserve fund balance, and monthly sinking contribution (`building_reserve_funds`).
+- **Privacy-Protected Outstanding Dues**: Displays aggregate pending amounts and pending unit counts per billing month without exposing individual neighbor names or unit numbers, while showing residents their own personal pending dues.
+- **Monthly Comparisons & Breakdowns**: 6-month (monthly view) or 12-month (annual view) income vs. expenditure comparison chart and category breakdown.
+- **Downloadable Statements**: Export monthly or annual statements as **PDF** (`GET /api/finance/transparency/export/pdf`) or Excel-compatible **CSV** (`GET /api/finance/transparency/export/csv`).
+- **API**: `GET /api/finance/transparency`, `GET /api/finance/transparency/export/pdf`, `GET /api/finance/transparency/export/csv`, manager/admin `POST /api/finance/transparency/records`, `DELETE /api/finance/transparency/records/{id}`, and `PUT /api/finance/transparency/reserves`.

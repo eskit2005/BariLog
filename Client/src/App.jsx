@@ -9,6 +9,7 @@ import Overview from './pages/Overview/Overview';
 import ResidentDirectory from './pages/ResidentDirectory/ResidentDirectory';
 import DocumentRepository from './pages/DocumentRepository/DocumentRepository';
 import ServiceCharges from './pages/ServiceCharges/ServiceCharges';
+import FinancialTransparency from './pages/FinancialTransparency/FinancialTransparency';
 import ResidentManagementView from './pages/ResidentManagement/ResidentManagementView';
 import GuestAshbe from './pages/GuestAshbe/GuestAshbe';
 
@@ -56,6 +57,7 @@ export const App = () => {
             <Route path="directory" element={<ResidentDirectory />} />
             <Route path="documents" element={<DocumentRepository />} />
             <Route path="finance" element={<ServiceCharges />} />
+            <Route path="transparency" element={<FinancialTransparency />} />
             <Route path="guests" element={<GuestAshbe />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

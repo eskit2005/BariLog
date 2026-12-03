@@ -4,6 +4,7 @@ import {
   Building2, 
   FileText, 
   Home, 
+  Landmark,
   Receipt, 
   Users,
   Wrench, 
@@ -39,6 +40,9 @@ export const Sidebar = ({ user, onLogout }) => {
     ...(user?.role !== 'STAFF' ? [{ label: 'Resident Directory', to: '/directory', icon: ShieldCheck }] : []),
     { label: 'Documents & Repository', to: '/documents', icon: FileText },
     { label: 'Finance & Ledger', to: '/finance', icon: Receipt },
+    ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
+      ? [{ label: 'Financial Transparency', to: '/transparency', icon: Landmark }]
+      : []),
     { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
     ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
       ? [{ label: 'Guest Ashbe', to: '/guests', icon: DoorOpen, count: guestAshbeCount }]

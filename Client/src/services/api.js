@@ -28,10 +28,10 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
-export async function apiFetch(endpoint, options = {}) {
+async function fetchWithAuth(endpoint, options = {}) {
   const requestSession = sessionVersion;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
 
@@ -82,8 +82,22 @@ export async function apiFetch(endpoint, options = {}) {
     };
   }
 
+  return response;
+}
+
+export async function apiFetch(endpoint, options = {}) {
+  const response = await fetchWithAuth(endpoint, options);
   if (response.status === 204) return null;
   return response.json();
+}
+
+export async function apiDownload(endpoint, fallbackFilename = 'statement') {
+  const response = await fetchWithAuth(endpoint, { method: 'GET' });
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="([^"]+)"/);
+  const filename = match ? match[1] : fallbackFilename;
+  const blob = await response.blob();
+  return { blob, filename };
 }
 
 // ----------------- Auth API -----------------
@@ -411,3 +425,39 @@ export const verifyGuestCode = (code) =>
     method: 'POST',
     body: JSON.stringify({ code }),
   });
+
+// ----------------- Financial Transparency API (Feature 08) -----------------
+const buildTransparencyQuery = ({ buildingId, period = 'MONTHLY', month, year }) => {
+  const params = new URLSearchParams({ buildingId: String(buildingId), period });
+  if (period === 'MONTHLY' && month) params.set('month', month);
+  if (period === 'ANNUAL' && year) params.set('year', String(year));
+  return params.toString();
+};
+
+export const getFinancialTransparency = (params) =>
+  apiFetch(`/finance/transparency?${buildTransparencyQuery(params)}`);
+
+export const createFinancialRecord = (payload) =>
+  apiFetch('/finance/transparency/records', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteFinancialRecord = (id) =>
+  apiFetch(`/finance/transparency/records/${id}`, {
+    method: 'DELETE',
+  });
+
+export const updateReserveFunds = (payload) =>
+  apiFetch('/finance/transparency/reserves', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const downloadFinancialReport = (format, params) => {
+  const ext = format === 'pdf' ? 'pdf' : 'csv';
+  return apiDownload(
+    `/finance/transparency/export/${ext}?${buildTransparencyQuery(params)}`,
+    `barilog-financial-statement.${ext}`
+  );
+};

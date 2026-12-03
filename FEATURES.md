@@ -96,7 +96,8 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Monthly and annual budget setting per category with variance analysis (actual vs. budgeted).
   * Expense approval workflows with attached receipts, vendor bills, and vouchers.
 
-* **08. Financial Transparency Dashboard** `[Planned]`
+* **08. Financial Transparency Dashboard** `[Assigned: Ibrahim]` `[Implemented]`
+  * **Current:** `/transparency` and `/api/finance/transparency` provide a building-scoped, read-only financial portal for residents (and management controls for managers/admins). Displays approved monthly and annual income vs. expenditure summaries (integrating paid service charges from Feature 05 and approved ledger entries), sinking fund and general reserve balances, anonymized aggregate outstanding dues (plus the resident's own pending dues), 6-month/12-month comparison charts, category breakdowns, and downloadable PDF and Excel-compatible CSV statements. Cross-building isolation is enforced via `DirectoryAccessService`.
   * Read-only financial portal for residents to view approved monthly income vs. expenditure.
   * Sinking fund balance and building reserve fund visibility.
   * List of aggregate outstanding dues (without undue public shaming or with privacy controls).
