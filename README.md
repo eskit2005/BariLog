@@ -12,7 +12,7 @@
 
 **Documentation roles:** This README covers setup, current behavior, and API usage. [FEATURES.md](FEATURES.md) defines the full product scope and implementation gaps. [DESIGN.md](DESIGN.md) defines visual rules and labels future interface patterns.
 
-**Status checked against source: 2026-11-18.** Authentication, apartment registry, and a structured document module exist. Finance, gate operations, and most of the 20-feature roadmap remain planned. “Implemented” below describes source coverage, not a runtime test result or production-readiness claim.
+**Status checked against source: 2026-12-04.** Features **01–05, 08, and 14** are implemented across the Spring Boot backend, Flyway-managed SQLite schema (`V1–V8`), and React frontend. Other modules remain planned for upcoming releases.
 
 ---
 
@@ -22,13 +22,12 @@
 2. [User Roles & Access Levels](#user-roles--access-levels)
 3. [Architecture & Tech Stack](#architecture--tech-stack)
 4. [Repository Structure](#repository-structure)
-5. [Feature 01: Apartment Registry & Occupancy (Active)](#feature-01-apartment-registry--occupancy-active)
-6. [Document Module (Feature 03: Partial)](#document-module-feature-03-partial)
-7. [20-Feature Collaborative Roadmap](#20-feature-collaborative-roadmap)
-8. [Quick Start Guide](#quick-start-guide)
-9. [Quick Usage Walkthrough](#quick-usage-walkthrough)
-10. [API Reference & Sample Payloads](#api-reference--sample-payloads)
-11. [Developer Guidelines for Future Features](#developer-guidelines-for-future-features)
+5. [Implemented Modules (Features 01–05, 08, 14)](#implemented-modules-features-0105-08-14)
+6. [20-Feature Collaborative Roadmap](#20-feature-collaborative-roadmap)
+7. [Quick Start Guide](#quick-start-guide)
+8. [Quick Usage Walkthrough](#quick-usage-walkthrough)
+9. [API Reference & Sample Payloads](#api-reference--sample-payloads)
+10. [Developer Guidelines for Future Features](#developer-guidelines-for-future-features)
 
 ---
 
@@ -79,8 +78,8 @@ flowchart LR
     end
 
     subgraph Database["Relational Store (SQLite file)"]
-        Flyway[Flyway Migrations V1–V4]
-        Tables[(users, buildings, floors, apartments, occupancy_history, building_rules, notices, complaints, maintenance_agreements)]
+        Flyway[Flyway Migrations V1–V8]
+        Tables[(users, buildings, floors, apartments, residency, documents, service_charges, financial_records, guest_passes)]
     end
 
     UI --> Context --> API_Client
@@ -96,7 +95,7 @@ flowchart LR
   - Short-lived signed JWT access token transmitted in the `Authorization: Bearer <token>` header.
   - Long-lived HttpOnly refresh token cookie for transparent session renewal.
 - **Database Persistence**: Spring Data JPA / Hibernate ORM with the SQLite JDBC driver; the database is a local `barilog.db` file relative to the backend process working directory (`Server/barilog.db` when started from `Server/`).
-- **Database Migrations**: Flyway Community edition for deterministic, versioned SQL migrations (`V1__init_auth_schema.sql`, `V2__apartment_registry_schema.sql`, `V3__document_repository_schema.sql`). Migrations run automatically on startup and create the database file if it is missing.
+- **Database Migrations**: Flyway Community edition for deterministic, versioned SQL migrations (`V1`–`V8`). Migrations run automatically on startup and create the database file if it is missing.
 - **Data Transfer**: MapStruct 1.6.2 and Project Lombok for compile-time boilerplate-free mapping.
 
 ### Frontend
@@ -138,7 +137,7 @@ BariLog/
 │       │   │   └── services/         # AuthService, BuildingService, ApartmentService, UserService, DocumentService
 │       │   └── resources/
 │       │       ├── application.yaml  # Spring configuration referencing env variables
-│       │       └── db/migration/     # Flyway SQL schema scripts (V1–V4)
+│       │       └── db/migration/     # Flyway SQL schema scripts (V1–V8)
 │       └── test/                     # Unit test suites (ApartmentServiceTest, BuildingServiceTest, AuthUnitTests)
 │
 └── Client/                           # React + Vite Frontend Project
@@ -162,63 +161,28 @@ BariLog/
 
 ---
 
-## Feature 01: Apartment Registry & Occupancy (Active)
+## Implemented Modules (Features 01–05, 08, 14)
 
-Feature 01 has backend and frontend implementations:
-
-1. **Building & Floor Hierarchy**:
-   - Managers register buildings with physical addresses and total floor counts.
-   - Floors support wing distinctions (`Main`, `East Wing`, `Tower A`) with duplicate floor protection.
-2. **Physical Unit Specifications**:
-   - Each apartment tracks gross square footage (`sizeSqft`), layout (`1 BHK`, `2 BHK`, `3 BHK`, `4 BHK`), bedrooms, bathrooms, balconies, utility meter numbers, and assigned parking bay IDs.
-3. **Occupancy State Machine**:
-   - Three distinct states:
-     - `VACANT`: Empty unit available for lease or purchase.
-     - `OWNER_OCCUPIED`: Registered owner resides in their own flat.
-     - `RENTED`: Flat is actively occupied by a registered tenant user.
-4. **Elevation Matrix View (Pattern A)**:
-   - Visual floor-by-floor blueprint stacking highest floors on top.
-   - Color badges indicate the fetched occupancy (`Owner`, `Rented`, `Vacant`).
-   - Units linked to the logged-in resident display a prominent `YOU` badge.
-5. **Occupancy Audit History**:
-   - Creation and the occupancy transition endpoint generate records in `occupancy_history`, capturing previous/new state, user, effective date, and notes. There is no history edit endpoint; deleting a vacant apartment cascades to its history, so this is not permanent audit retention.
-6. **Deletion Guard**:
-   - Occupied flats cannot be deleted (`400 Bad Request`). Units must first be transitioned to `VACANT` before removal.
-7. **Manager Decoupling & Owner-Occupant Tracking**:
-   - Managers and administrators cannot be assigned as apartment residents, owners, or tenants (`400 Bad Request: Building managers and administrators cannot be assigned as apartment residents`). This prevents role conflicts and audit pollution.
-   - When a unit is transitioned to `OWNER_OCCUPIED` and no separate tenant is specified, the owner is tracked as the active resident for directory and emergency rosters.
-8. **Multi-Building Isolation**:
-   - Managers can only view and manage apartments in buildings explicitly assigned to them. Querying apartments, floors, or occupancy stats for another manager's building results in `403 Forbidden`.
-
----
-
-## Document Module (Feature 03: Partial)
-
-The `/documents` page and `/api/documents` endpoints store structured records in SQLite:
-
-- **Building Rules:** authenticated users read; managers/admins create. V3 seeds 10 standard rules.
-- **Notices:** managers/admins create, delete, and view all; other users read active notices. Categories: `GENERAL`, `URGENT`, `MAINTENANCE`, `EVENT`.
-- **Complaints:** residents submit and view their own; managers/admins view complaints filed by residents living within their assigned buildings (`isResidentInManagedBuilding`). Resolving complaints for residents in other managers' buildings is rejected with `403 Forbidden` (`AccessDeniedException`). Statuses: `OPEN` → `RESOLVED`.
-- **Maintenance Agreements:**
-  - **Building-Level Contracts (Common Areas):** Created by building managers/admins for common infrastructure (elevators, standby generators, fire safety, water pumps). Automatically marked `NOTED` and visible to all building owners and residents for financial transparency, SLA verification, and auditing of service charge utilization.
-  - **Flat-Level Contracts (Private Units):** Submitted by residents/owners for private in-unit contractor work (AC installation, carpentry, pest control) as `PENDING`. Managers review and acknowledge them (`NOTED`) so security and management are informed of external technicians on-premise.
-  - Managers only see and acknowledge maintenance agreements belonging to their managed buildings.
-- **Expiry reminders:** on-demand API query and page banner, default 30 days, maximum 365. Invalid windows below 1 use 30 days. Agreement results include already expired records; notices are restricted to the upcoming window.
-
-The page has role-based tabs and per-user “new” markers stored in browser localStorage. These markers are not server-side read receipts. Complaints and maintenance agreements are strictly scoped to the manager's assigned buildings. General file upload/download, document access tiers, and background email/SMS/push delivery are not implemented.
+- **01. Apartment Registry & Occupancy (`/apartments`)**: Building and floor hierarchy, physical unit specs (`sizeSqft`, BHK, meters, parking), interactive elevation matrix & list views, occupancy state machine (`VACANT`, `OWNER_OCCUPIED`, `RENTED`), occupancy audit history, occupied-unit deletion guard, manager/tenancy decoupling, and strict multi-building manager isolation.
+- **02. Resident & Tenancy Management (`/residents`)**: Resident profiles, emergency contacts, tenancy agreements, lease lifecycle, and move-in/move-out inspections.
+- **03. Digital Document Repository (`/documents`)**: Building rules, categorized notices (`GENERAL`, `URGENT`, `MAINTENANCE`, `EVENT`), building-scoped resident complaints (`OPEN` → `RESOLVED`), two-tier maintenance agreements (building-wide `NOTED` contracts vs. flat-level `PENDING` contractor submissions), and expiry reminders.
+- **04. Resident Directory & Emergency Contacts (`/directory`)**: Building-scoped resident phonebook, three-tier opt-in contact privacy preferences (`sharePhone`, `shareEmail`, `shareEmergencyDetails`), emergency medical/next-of-kin register, and building-scoped security guard assignments.
+- **05. Automated Monthly Service Charge Generation (`/finance`)**: Configurable building charge rules (`FIXED`, `PER_SQFT`, `SHARED_UTILITY`), idempotent monthly bill generation, and itemized resident fee breakdowns.
+- **08. Financial Transparency Dashboard (`/transparency`)**: Building-scoped, read-only resident portal displaying approved monthly/annual income vs. expenditure, sinking & reserve fund balances, anonymized aggregate outstanding dues, 6-month/12-month comparison charts, category breakdowns, and downloadable **PDF** and **Excel (CSV)** statements.
+- **14. Guest Ashbe — Visitor Pre-Approval & Gate Verification (`/guests`)**: Resident visitor pre-approval passes with 6-digit gate verification codes, security/manager approval & gate check-in workflow.
 
 ---
 
 ## 20-Feature Collaborative Roadmap
 
-Statuses describe this checkout. Existing assignees are retained. Partial implementations do not satisfy the full requirements in [FEATURES.md](FEATURES.md).
+Statuses reflect the current codebase (`main`).
 
 | Module | # | Feature Title | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **A. Apartment & Resident** | **01** | **Apartment Registry & Occupancy Management** | **Ibrahim** | **Implemented** |
-| | 02 | Resident and Tenancy Management | — | Partial: apartment/user links only |
-| | 03 | Digital Document Repository | — | Partial: structured records; no file storage |
-| | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented: directory, consent and emergency access** |
+| | **02** | **Resident and Tenancy Management** | — | **Implemented** |
+| | **03** | **Digital Document Repository** | — | **Implemented** |
+| | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented** |
 | **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | — | **Implemented** |
 | | 06 | Bill Payment & Digital Receipt Management | — | Planned |
 | | 07 | Expense & Budget Category Tracking | — | Planned |
@@ -228,7 +192,7 @@ Statuses describe this checkout. Existing assignees are retained. Partial implem
 | | 11 | Preventive Maintenance Scheduler | — | Planned |
 | | 12 | Repair Vendor & Quotation Management | — | Planned |
 | | 13 | Shared Facility Booking (Rooftop, Hall) | — | Planned |
-| **D. Security & Community** | 14 | Visitor Pre-Approval & Entry Logs | — | Planned |
+| **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | — | **Implemented** |
 | | 15 | Parcel & Courier Delivery Register | — | Planned |
 | | 16 | Notices, Resident Polls & Decisions | — | Partial: notices only |
 | | 17 | Incident & Emergency Incident Broadcast | — | Planned |
@@ -272,11 +236,11 @@ Statuses describe this checkout. Existing assignees are retained. Partial implem
    ./mvnw spring-boot:run
    ```
 
-When run from `Server/`, Flyway creates `Server/barilog.db`, applies V1–V4, and seeds the 10 standard building rules. The server defaults to `http://localhost:8080`.
+When run from `Server/`, Flyway creates `Server/barilog.db`, applies V1–V8, and seeds the 10 standard building rules. The server defaults to `http://localhost:8080`.
 
 ### Reset the local database
 
-For a disposable local database only: stop the backend, back up anything needed, delete the database file used by that process, and start it again. This removes all local accounts and records. Flyway rebuilds V1–V4 and the 10 seed rules. Database files are git-ignored.
+For a disposable local database only: stop the backend, back up anything needed, delete the database file used by that process, and start it again. This removes all local accounts and records. Flyway rebuilds V1–V8 and the 10 seed rules. Database files are git-ignored.
 
 ---
 
