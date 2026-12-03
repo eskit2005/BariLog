@@ -180,10 +180,10 @@ Statuses reflect the current codebase (`main`).
 | Module | # | Feature Title | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **A. Apartment & Resident** | **01** | **Apartment Registry & Occupancy Management** | **Ibrahim** | **Implemented** |
-| | **02** | **Resident and Tenancy Management** | — | **Implemented** |
-| | **03** | **Digital Document Repository** | — | **Implemented** |
+| | **02** | **Resident and Tenancy Management** | **Bryan** | **Implemented** |
+| | **03** | **Digital Document Repository** | **Alid** | **Implemented** |
 | | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented** |
-| **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | — | **Implemented** |
+| **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | **Farhan** | **Implemented** |
 | | 06 | Bill Payment & Digital Receipt Management | — | Planned |
 | | 07 | Expense & Budget Category Tracking | — | Planned |
 | | **08** | **Financial Transparency Dashboard** | **Ibrahim** | **Implemented** |
@@ -192,7 +192,7 @@ Statuses reflect the current codebase (`main`).
 | | 11 | Preventive Maintenance Scheduler | — | Planned |
 | | 12 | Repair Vendor & Quotation Management | — | Planned |
 | | 13 | Shared Facility Booking (Rooftop, Hall) | — | Planned |
-| **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | — | **Implemented** |
+| **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid** | **Implemented** |
 | | 15 | Parcel & Courier Delivery Register | — | Planned |
 | | 16 | Notices, Resident Polls & Decisions | — | Partial: notices only |
 | | 17 | Incident & Emergency Incident Broadcast | — | Planned |

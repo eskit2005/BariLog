@@ -59,13 +59,13 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Real-time occupancy state tracking: Vacant, Rented, or Owner-Occupied.
   * History log of occupancy changes per unit.
 
-* **02. Resident and Tenancy Management** `[Implemented]`
+* **02. Resident and Tenancy Management** `[Assigned: Bryan]` `[Implemented]`
   * **Current:** User profiles and apartment-to-owner/resident links exist. Family records, identity document storage, lease lifecycle, and move-in/out workflows remain planned.
   * Resident profiles, family/occupant details, identity verification documents.
   * Tenancy contracts, lease agreements, start/end dates, move-in and move-out checklists and clearance certificates.
   * Dynamic apartment-to-resident assignments.
 
-* **03. Digital Document Repository** `[Implemented]`
+* **03. Digital Document Repository** `[Assigned: Alid]` `[Implemented]`
   * **Current:** The `/documents` page and `/api/documents` API manage structured building rules, notices, complaints, and maintenance agreement records. V3 creates these tables and seeds 10 rules. Managers/admins create rules and notices, resolve complaints, and acknowledge agreements; residents submit complaints/agreements and see their own plus management agreements. Complaints and maintenance agreements are strictly building-scoped: managers can only view and resolve complaints or agreements for residents in their managed buildings (`isResidentInManagedBuilding`). Building-level maintenance contracts (elevators, generators, fire safety) are marked `NOTED` and visible to all owners/tenants for transparency; flat-level contracts start `PENDING` until acknowledged by a manager. Non-managers read active notices. On-demand expiry reminders exist for notices and agreements. File upload/download, general document types, and background delivery of alerts remain planned.
   * Centralized digital storage for building bylaws, deed/title deeds, tenancy contracts, fire certificates, vendor contracts, and meeting minutes.
   * Granular role-based view/download permissions (public, resident-only, committee-only).
@@ -81,7 +81,7 @@ Document complaints and maintenance agreements are strictly scoped to the manage
 
 ### B. Finance and Transparency (Features 5–8)
 
-* **05. Automated Monthly Service-Charge Generation** `[Implemented]`
+* **05. Automated Monthly Service-Charge Generation** `[Assigned: Farhan]` `[Implemented]`
   * Rule-driven bill generator (fixed monthly fee, area-based sqft rate, split utility allocation, or consumption-based).
   * Automated batch generation on the 1st of every month using scheduled background tasks.
   * Late fee penalties and early payment discount rules.
@@ -137,7 +137,7 @@ Document complaints and maintenance agreements are strictly scoped to the manage
 
 ### D. Security and Community Coordination (Features 14–17)
 
-* **14. Visitor Pre-Approval and Entry Logs** `[Implemented]`
+* **14. Visitor Pre-Approval and Entry Logs** `[Assigned: Alid]` `[Implemented]`
   * Resident pre-authorization of guests/cabs/services with a digital pass / 4-digit OTP / QR code.
   * Gatekeeper/Security tablet UI to record walk-in visitors, take photos, capture purpose, verify approval, and log departure time.
   * Real-time entry notification push/SMS to the respective resident.
