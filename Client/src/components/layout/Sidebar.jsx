@@ -6,6 +6,7 @@ import {
   Home, 
   Landmark,
   Receipt, 
+  Wallet,
   Users,
   Wrench, 
   ShieldCheck, 
@@ -40,6 +41,7 @@ export const Sidebar = ({ user, onLogout }) => {
     ...(user?.role !== 'STAFF' ? [{ label: 'Resident Directory', to: '/directory', icon: ShieldCheck }] : []),
     { label: 'Documents & Repository', to: '/documents', icon: FileText },
     { label: 'Finance & Ledger', to: '/finance', icon: Receipt },
+    ...(isManager ? [{ label: 'Expense & Budget', to: '/expenses', icon: Wallet }] : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'Financial Transparency', to: '/transparency', icon: Landmark }]
       : []),
