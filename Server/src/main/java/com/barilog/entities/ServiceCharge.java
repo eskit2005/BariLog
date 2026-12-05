@@ -14,7 +14,8 @@ import java.util.List;
 @Setter
 @Entity
 @Table(name = "service_charges", uniqueConstraints = {
-        @UniqueConstraint(name = "uq_charge_apartment_month", columnNames = {"apartment_id", "billing_month"})
+        @UniqueConstraint(name = "uq_charge_apartment_month_payer",
+                columnNames = {"apartment_id", "billing_month", "payer_type"})
 })
 public class ServiceCharge {
 
@@ -33,6 +34,11 @@ public class ServiceCharge {
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
+    /** RESIDENT bills the flat's tenant (a vacant flat's owner when nobody lives there); OWNER bills only the owner. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payer_type", nullable = false, length = 20)
+    private ChargePayer payerType = ChargePayer.RESIDENT;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private ServiceChargeStatus status = ServiceChargeStatus.PENDING;
@@ -46,4 +52,21 @@ public class ServiceCharge {
     @OneToMany(mappedBy = "serviceCharge", cascade = CascadeType.ALL)
     @OrderBy("id DESC")
     private List<BillPayment> payments = new ArrayList<>();
+
+    /**
+     * The user who must pay this bill: the owner for OWNER bills, the current resident
+     * (tenant) for RESIDENT bills, falling back to the owner when no tenant is assigned.
+     */
+    @Transient
+    public User getBilledUser() {
+        if (apartment == null) {
+            return null;
+        }
+        if (payerType == ChargePayer.OWNER) {
+            return apartment.getOwner();
+        }
+        return apartment.getCurrentResident() != null
+                ? apartment.getCurrentResident()
+                : apartment.getOwner();
+    }
 }

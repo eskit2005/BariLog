@@ -36,6 +36,21 @@ public class ChargeRule {
     @Column(name = "apply_to_vacant", nullable = false)
     private Boolean applyToVacant = true;
 
+    /**
+     * When true, this rule is billed to the flat's occupant (the tenant when rented)
+     * on the occupant bill. Turn it off to bill only the flat owner.
+     */
+    @Column(name = "apply_to_tenant", nullable = false)
+    private Boolean applyToTenant = true;
+
+    /**
+     * When true, this rule is billed to the flat owner on a separate owner bill as
+     * well. A rule flagged for both makes two bills; a rule flagged only for the
+     * owner bills just the owner. Flats without a registered owner are skipped.
+     */
+    @Column(name = "apply_to_owner", nullable = false)
+    private Boolean applyToOwner = false;
+
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
 

@@ -1,5 +1,6 @@
 package com.barilog.dtos.response;
 
+import com.barilog.entities.ChargePayer;
 import com.barilog.entities.ServiceChargeStatus;
 
 import java.math.BigDecimal;
@@ -16,6 +17,7 @@ public record ServiceChargeResponse(
         LocalDate billingMonth,
         BigDecimal totalAmount,
         ServiceChargeStatus status,
+        ChargePayer payerType,
         Instant generatedAt,
         List<ServiceChargeItemResponse> items,
         List<BillPaymentResponse> payments

@@ -54,7 +54,7 @@ public class BillPaymentService {
     public BillPaymentResponse payOnline(Long serviceChargeId, OnlinePaymentRequest request) {
         User actor = directoryAccess.currentActor();
         ServiceCharge charge = findCharge(serviceChargeId);
-        requireResidentOrOwner(actor, charge);
+        requirePayer(actor, charge);
         validatePayable(charge);
 
         PaymentMethod method = request != null && request.paymentMethod() != null
@@ -106,7 +106,7 @@ public class BillPaymentService {
             MultipartFile file) {
         User actor = directoryAccess.currentActor();
         ServiceCharge charge = findCharge(serviceChargeId);
-        requireResidentOrOwner(actor, charge);
+        requirePayer(actor, charge);
         validatePayable(charge);
 
         if (paymentMethod == null || paymentMethod == PaymentMethod.ONLINE_SIMULATION) {
@@ -167,11 +167,10 @@ public class BillPaymentService {
                 : PaymentMethod.CASH;
 
         Instant now = Instant.now();
+        User payer = charge.getBilledUser();
         BillPayment payment = new BillPayment();
         payment.setServiceCharge(charge);
-        payment.setPaidBy(charge.getApartment().getCurrentResident() != null
-                ? charge.getApartment().getCurrentResident()
-                : actor);
+        payment.setPaidBy(payer != null ? payer : actor);
         payment.setPaymentMethod(method);
         payment.setAmount(charge.getTotalAmount());
         payment.setStatus(PaymentStatus.VERIFIED);
@@ -243,7 +242,7 @@ public class BillPaymentService {
     public SlipFile getSlip(Long paymentId) {
         User actor = directoryAccess.currentActor();
         BillPayment payment = findPayment(paymentId);
-        requireResidentOrOwnerOrManager(actor, payment.getServiceCharge());
+        requirePayerOrManager(actor, payment.getServiceCharge());
 
         if (payment.getSlipFileName() == null || payment.getSlipFileName().isBlank()) {
             throw new ResourceNotFoundException("No payment slip attached to payment ID: " + paymentId);
@@ -261,7 +260,7 @@ public class BillPaymentService {
     public ReceiptFile exportReceiptPdf(Long paymentId) {
         User actor = directoryAccess.currentActor();
         BillPayment payment = findPayment(paymentId);
-        requireResidentOrOwnerOrManager(actor, payment.getServiceCharge());
+        requirePayerOrManager(actor, payment.getServiceCharge());
         return buildReceiptFile(payment);
     }
 
@@ -269,7 +268,7 @@ public class BillPaymentService {
     public ReceiptFile exportReceiptPdfForCharge(Long serviceChargeId) {
         User actor = directoryAccess.currentActor();
         ServiceCharge charge = findCharge(serviceChargeId);
-        requireResidentOrOwnerOrManager(actor, charge);
+        requirePayerOrManager(actor, charge);
 
         BillPayment payment = billPaymentRepository
                 .findFirstByServiceChargeIdAndStatusOrderByIdDesc(serviceChargeId, PaymentStatus.VERIFIED)
@@ -309,22 +308,23 @@ public class BillPaymentService {
         }
     }
 
-    private boolean isResidentOrOwner(User actor, ServiceCharge charge) {
-        Apartment apt = charge.getApartment();
-        Long actorId = actor.getId();
-        boolean isResident = apt.getCurrentResident() != null && Objects.equals(apt.getCurrentResident().getId(), actorId);
-        boolean isOwner = apt.getOwner() != null && Objects.equals(apt.getOwner().getId(), actorId);
-        return isResident || isOwner;
+    private boolean isBillPayer(User actor, ServiceCharge charge) {
+        User payer = charge.getBilledUser();
+        return payer != null && Objects.equals(payer.getId(), actor.getId());
     }
 
-    private void requireResidentOrOwner(User actor, ServiceCharge charge) {
-        if (!isResidentOrOwner(actor, charge)) {
-            throw new AccessDeniedException("You can only pay bills for your own apartment");
+    private void requirePayer(User actor, ServiceCharge charge) {
+        if (isBillPayer(actor, charge)) {
+            return;
         }
+        if (charge.getPayerType() == ChargePayer.OWNER) {
+            throw new AccessDeniedException("Only the flat owner can pay this owner charge");
+        }
+        throw new AccessDeniedException("You can only pay bills addressed to you");
     }
 
-    private void requireResidentOrOwnerOrManager(User actor, ServiceCharge charge) {
-        if (isResidentOrOwner(actor, charge)) {
+    private void requirePayerOrManager(User actor, ServiceCharge charge) {
+        if (isBillPayer(actor, charge)) {
             return;
         }
         if (directoryAccess.canManageBuilding(actor, charge.getApartment().getBuilding())) {

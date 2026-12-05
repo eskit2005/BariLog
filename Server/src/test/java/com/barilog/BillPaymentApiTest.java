@@ -106,8 +106,198 @@ class BillPaymentApiTest {
         apartments.saveAndFlush(a);
     }
 
+    private void ownedUnit(Building b, String unitNumber, BigDecimal sizeSqft, Resident tenant, Resident owner) {
+        Floor f = new Floor();
+        f.setBuilding(b);
+        f.setFloorNumber(3);
+        f.setBlockWing(unitNumber);
+        f = floors.saveAndFlush(f);
+
+        Apartment a = new Apartment();
+        a.setBuilding(b);
+        a.setFloor(f);
+        a.setUnitNumber(unitNumber);
+        a.setSizeSqft(sizeSqft);
+        a.setBhkType("3 BHK");
+        a.setOccupancyStatus(OccupancyStatus.RENTED);
+        a.setOwner(owner);
+        a.setOwnerName(owner.getName());
+        a.setCurrentResident(tenant);
+        a.setIsActive(true);
+        apartments.saveAndFlush(a);
+    }
+
+    private void ownerOccupiedUnit(Building b, String unitNumber, BigDecimal sizeSqft, Resident owner) {
+        Floor f = new Floor();
+        f.setBuilding(b);
+        f.setFloorNumber(4);
+        f.setBlockWing(unitNumber);
+        f = floors.saveAndFlush(f);
+
+        Apartment a = new Apartment();
+        a.setBuilding(b);
+        a.setFloor(f);
+        a.setUnitNumber(unitNumber);
+        a.setSizeSqft(sizeSqft);
+        a.setBhkType("2 BHK");
+        a.setOccupancyStatus(OccupancyStatus.OWNER_OCCUPIED);
+        a.setOwner(owner);
+        a.setOwnerName(owner.getName());
+        a.setCurrentResident(owner);
+        a.setIsActive(true);
+        apartments.saveAndFlush(a);
+    }
+
     private String bearer(User u) {
         return "Bearer " + jwt.getAccessToken(u);
+    }
+
+    @Test
+    void ownerChargeBillsOnlyTheOwnerAndTenantPaysTheirOwnBill() throws Exception {
+        Manager manager = account(new Manager(), "splitManager");
+        Resident owner = account(new Resident(), "splitOwner");
+        Resident tenant = account(new Resident(), "splitTenant");
+
+        Building tower = building("Riverside Court", manager);
+        // The owner lives in 3B and rents 3A out to the tenant.
+        ownerOccupiedUnit(tower, "3B", new BigDecimal("900.00"), owner);
+        ownedUnit(tower, "3A", new BigDecimal("900.00"), tenant, owner);
+
+        mvc.perform(post("/api/charge-rules")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + tower.getId()
+                                + ",\"name\":\"Maintenance Fee\",\"ruleType\":\"FIXED\",\"amount\":500,\"applyToVacant\":false}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/charge-rules")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + tower.getId()
+                                + ",\"name\":\"Owner Building Fund\",\"ruleType\":\"FIXED\",\"amount\":800,\"applyToVacant\":false,\"applyToTenant\":false,\"applyToOwner\":true}"))
+                .andExpect(status().isCreated());
+
+        MvcResult genResult = mvc.perform(post("/api/service-charges/generate")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + tower.getId() + ",\"month\":\"2027-01\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.generatedCount").value(2))
+                .andReturn();
+
+        long tenantChargeId = -1;
+        long ownerChargeId = -1;
+        for (JsonNode charge : objectMapper.readTree(genResult.getResponse().getContentAsString()).get("charges")) {
+            if ("OWNER".equals(charge.get("payerType").asText())) {
+                ownerChargeId = charge.get("id").asLong();
+                assertEquals(0, new BigDecimal("800.00").compareTo(charge.get("totalAmount").decimalValue()));
+            } else {
+                tenantChargeId = charge.get("id").asLong();
+                assertEquals(0, new BigDecimal("500.00").compareTo(charge.get("totalAmount").decimalValue()));
+            }
+        }
+        assertTrue(tenantChargeId > 0 && ownerChargeId > 0);
+
+        // The tenant sees only their own bill; the owner sees only the owner charge.
+        mvc.perform(get("/api/service-charges/my").header("Authorization", bearer(tenant)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(tenantChargeId));
+        mvc.perform(get("/api/service-charges/my").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(ownerChargeId));
+
+        // The tenant cannot pay the owner charge, but the owner can.
+        mvc.perform(post("/api/service-charges/" + ownerChargeId + "/pay-online")
+                        .header("Authorization", bearer(tenant))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/service-charges/" + tenantChargeId + "/pay-online")
+                        .header("Authorization", bearer(tenant))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("VERIFIED"));
+
+        mvc.perform(post("/api/service-charges/" + ownerChargeId + "/pay-online")
+                        .header("Authorization", bearer(owner))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("VERIFIED"))
+                .andExpect(jsonPath("$.receiptNumber").isNotEmpty());
+    }
+
+    @Test
+    void ownerPaysOnlyForTheFlatTheyLiveIn() throws Exception {
+        Manager manager = account(new Manager(), "bothManager");
+        Resident owner = account(new Resident(), "bothOwner");
+        Resident tenant = account(new Resident(), "bothTenant");
+
+        Building tower = building("Maple Court", manager);
+        // The owner lives in 5A and rents 5B out to the tenant.
+        ownerOccupiedUnit(tower, "5A", new BigDecimal("1000.00"), owner);
+        ownedUnit(tower, "5B", new BigDecimal("1000.00"), tenant, owner);
+
+        mvc.perform(post("/api/charge-rules")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + tower.getId()
+                                + ",\"name\":\"Rent\",\"ruleType\":\"FIXED\",\"amount\":1500,\"applyToVacant\":false}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/charge-rules")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + tower.getId()
+                                + ",\"name\":\"Maintenance fee\",\"ruleType\":\"FIXED\",\"amount\":100,\"applyToVacant\":false,\"applyToOwner\":true}"))
+                .andExpect(status().isCreated());
+
+        MvcResult genResult = mvc.perform(post("/api/service-charges/generate")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + tower.getId() + ",\"month\":\"2027-03\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.generatedCount").value(2))
+                .andReturn();
+
+        long tenantBillId = -1;
+        long ownerBillId = -1;
+        for (JsonNode charge : objectMapper.readTree(genResult.getResponse().getContentAsString()).get("charges")) {
+            BigDecimal total = charge.get("totalAmount").decimalValue();
+            if ("OWNER".equals(charge.get("payerType").asText())) {
+                ownerBillId = charge.get("id").asLong();
+                assertEquals(0, new BigDecimal("100.00").compareTo(total));
+            } else {
+                tenantBillId = charge.get("id").asLong();
+                assertEquals(0, new BigDecimal("1600.00").compareTo(total));
+            }
+        }
+        assertTrue(tenantBillId > 0 && ownerBillId > 0);
+
+        // The tenant pays their own bill, the owner pays theirs, with no intervention.
+        mvc.perform(post("/api/service-charges/" + tenantBillId + "/pay-online")
+                        .header("Authorization", bearer(tenant))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("VERIFIED"))
+                .andExpect(jsonPath("$.receiptNumber").isNotEmpty());
+        mvc.perform(post("/api/service-charges/" + ownerBillId + "/pay-online")
+                        .header("Authorization", bearer(owner))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("VERIFIED"))
+                .andExpect(jsonPath("$.receiptNumber").isNotEmpty());
+
+        // Neither of them can pay the other's bill.
+        mvc.perform(post("/api/service-charges/" + ownerBillId + "/pay-online")
+                        .header("Authorization", bearer(tenant))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -279,5 +469,156 @@ class BillPaymentApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.approvedServiceChargeIncome").value(3000.0))
                 .andExpect(jsonPath("$.summary.collectionRatePercent").value(100.0));
+    }
+
+    @Test
+    void tenantLinkedThroughResidencyPaysTheirOwnBillLikeTheOwner() throws Exception {
+        Manager manager = account(new Manager(), "resManager");
+        Resident owner = account(new Resident(), "resOwner");
+        Resident tenant = account(new Resident(), "resTenant");
+
+        Building building = building("Residency Court", manager);
+
+        Floor floor = new Floor();
+        floor.setBuilding(building);
+        floor.setFloorNumber(2);
+        floor.setBlockWing("2B");
+        floor = floors.saveAndFlush(floor);
+
+        Apartment flat = new Apartment();
+        flat.setBuilding(building);
+        flat.setFloor(floor);
+        flat.setUnitNumber("2B");
+        flat.setSizeSqft(new BigDecimal("1000.00"));
+        flat.setBhkType("2 BHK");
+        flat.setOccupancyStatus(OccupancyStatus.VACANT);
+        flat.setOwner(owner);
+        flat.setOwnerName(owner.getName());
+        flat.setIsActive(true);
+        flat = apartments.saveAndFlush(flat);
+
+        // A freshly registered tenant account is not tied to a flat, so it sees no bills yet.
+        mvc.perform(get("/api/service-charges/my").header("Authorization", bearer(tenant)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // The manager registers the tenant profile with the tenant's own account email,
+        // then signs a tenancy agreement on the vacant flat.
+        MvcResult profileResult = mvc.perform(post("/api/residents")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + building.getId()
+                                + ",\"name\":\"" + tenant.getName() + "\""
+                                + ",\"email\":\"" + tenant.getEmail() + "\""
+                                + ",\"phoneNumber\":\"+8801700112233\""
+                                + ",\"classification\":\"TENANT\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.residentId").value(tenant.getId()))
+                .andReturn();
+        long profileId = objectMapper.readTree(profileResult.getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(post("/api/tenancies")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"apartmentId\":" + flat.getId()
+                                + ",\"residentProfileId\":" + profileId
+                                + ",\"residentClassification\":\"TENANT\""
+                                + ",\"commencementDate\":\"2026-12-01\""
+                                + ",\"monthlyRent\":15000}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.residentId").value(tenant.getId()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        mvc.perform(post("/api/charge-rules")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + building.getId()
+                                + ",\"name\":\"Maintenance Fee\",\"ruleType\":\"FIXED\",\"amount\":500,\"applyToVacant\":false}"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(post("/api/service-charges/generate")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + building.getId() + ",\"month\":\"2026-12\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.generatedCount").value(1));
+
+        MvcResult mine = mvc.perform(get("/api/service-charges/my").header("Authorization", bearer(tenant)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].payerType").value("RESIDENT"))
+                .andExpect(jsonPath("$[0].totalAmount").value(500.0))
+                .andReturn();
+        long tenantBillId = objectMapper.readTree(mine.getResponse().getContentAsString()).get(0).get("id").asLong();
+
+        // Online payment works for the tenant, exactly like for an owner.
+        mvc.perform(post("/api/service-charges/" + tenantBillId + "/pay-online")
+                        .header("Authorization", bearer(tenant))
+                        .contentType("application/json")
+                        .content("{\"paymentMethod\":\"ONLINE_SIMULATION\",\"gatewayChannel\":\"Card / SSLCommerz Sandbox\",\"notes\":\"Tenant paid online\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("VERIFIED"))
+                .andExpect(jsonPath("$.receiptNumber").isNotEmpty());
+
+        mvc.perform(get("/api/service-charges/" + tenantBillId + "/receipt/pdf")
+                        .header("Authorization", bearer(tenant)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"));
+
+        // The offline path works too: upload a slip, the manager verifies it, the bill is paid.
+        mvc.perform(post("/api/service-charges/generate")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"buildingId\":" + building.getId() + ",\"month\":\"2027-01\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.generatedCount").value(1));
+
+        MvcResult both = mvc.perform(get("/api/service-charges/my").header("Authorization", bearer(tenant)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andReturn();
+        long januaryBillId = -1;
+        for (JsonNode charge : objectMapper.readTree(both.getResponse().getContentAsString())) {
+            if ("PENDING".equals(charge.get("status").asText())) {
+                januaryBillId = charge.get("id").asLong();
+            }
+        }
+        assertTrue(januaryBillId > 0);
+
+        MockMultipartFile slip = new MockMultipartFile(
+                "file", "tenant-slip.png", "image/png",
+                new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3});
+        MvcResult slipResult = mvc.perform(multipart("/api/service-charges/" + januaryBillId + "/manual-payment")
+                        .file(slip)
+                        .param("paymentMethod", "BKASH")
+                        .param("transactionReference", "TENANT-BKASH-1")
+                        .header("Authorization", bearer(tenant)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"))
+                .andReturn();
+        long slipPaymentId = objectMapper.readTree(slipResult.getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(patch("/api/payments/" + slipPaymentId + "/verify")
+                        .header("Authorization", bearer(manager))
+                        .contentType("application/json")
+                        .content("{\"approved\":true,\"verificationNote\":\"Matched bank statement\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VERIFIED"))
+                .andExpect(jsonPath("$.receiptNumber").isNotEmpty());
+
+        mvc.perform(get("/api/service-charges/" + januaryBillId + "/receipt/pdf")
+                        .header("Authorization", bearer(tenant)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"));
+
+        // The owner has no owner-flagged rule here, so they have no bill and cannot pay the tenant's.
+        mvc.perform(get("/api/service-charges/my").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/service-charges/" + januaryBillId + "/pay-online")
+                        .header("Authorization", bearer(owner))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden());
     }
 }

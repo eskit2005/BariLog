@@ -3,6 +3,7 @@ package com.barilog;
 import com.barilog.dtos.request.ChargeRuleRequest;
 import com.barilog.dtos.request.GenerateChargesRequest;
 import com.barilog.dtos.response.GenerationSummaryResponse;
+import com.barilog.dtos.response.ServiceChargeResponse;
 import com.barilog.entities.*;
 import com.barilog.mappers.ServiceChargeMapper;
 import com.barilog.mappers.ServiceChargeMapperImpl;
@@ -123,7 +124,8 @@ class ServiceChargeServiceTest {
 
         when(chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(10L)).thenReturn(rules);
         when(apartmentRepository.findByBuildingId(10L)).thenReturn(List.of(a1, a2, a3));
-        when(serviceChargeRepository.existsByApartmentIdAndBillingMonth(anyLong(), any())).thenReturn(false);
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                anyLong(), any(), any(ChargePayer.class))).thenReturn(false);
         when(serviceChargeRepository.save(any(ServiceCharge.class))).thenAnswer(inv -> inv.getArgument(0));
 
         GenerationSummaryResponse summary = serviceChargeService.generateCharges(
@@ -159,7 +161,8 @@ class ServiceChargeServiceTest {
 
         when(chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(10L)).thenReturn(rules);
         when(apartmentRepository.findByBuildingId(10L)).thenReturn(List.of(a1, a2, a3));
-        when(serviceChargeRepository.existsByApartmentIdAndBillingMonth(anyLong(), any())).thenReturn(false);
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                anyLong(), any(), any(ChargePayer.class))).thenReturn(false);
         when(serviceChargeRepository.save(any(ServiceCharge.class))).thenAnswer(inv -> inv.getArgument(0));
 
         GenerationSummaryResponse summary = serviceChargeService.generateCharges(
@@ -185,8 +188,10 @@ class ServiceChargeServiceTest {
 
         when(chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(10L)).thenReturn(rules);
         when(apartmentRepository.findByBuildingId(10L)).thenReturn(List.of(a1, a2));
-        when(serviceChargeRepository.existsByApartmentIdAndBillingMonth(1L, month)).thenReturn(true);
-        when(serviceChargeRepository.existsByApartmentIdAndBillingMonth(2L, month)).thenReturn(false);
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                1L, month, ChargePayer.RESIDENT)).thenReturn(true);
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                2L, month, ChargePayer.RESIDENT)).thenReturn(false);
         when(serviceChargeRepository.save(any(ServiceCharge.class))).thenAnswer(inv -> inv.getArgument(0));
 
         GenerationSummaryResponse summary = serviceChargeService.generateCharges(
@@ -210,7 +215,8 @@ class ServiceChargeServiceTest {
 
         when(chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(10L)).thenReturn(rules);
         when(apartmentRepository.findByBuildingId(10L)).thenReturn(List.of(a1, a2, a3));
-        when(serviceChargeRepository.existsByApartmentIdAndBillingMonth(anyLong(), any())).thenReturn(false);
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                anyLong(), any(), any(ChargePayer.class))).thenReturn(false);
         when(serviceChargeRepository.save(any(ServiceCharge.class))).thenAnswer(inv -> inv.getArgument(0));
 
         GenerationSummaryResponse summary = serviceChargeService.generateCharges(
@@ -240,13 +246,139 @@ class ServiceChargeServiceTest {
     }
 
     @Test
+    void testGenerate_OwnerFlagBillsTheOwnerSeparateFromTenantBill() {
+        Resident tenant = new Resident();
+        tenant.setId(7L);
+        Resident owner = new Resident();
+        owner.setId(8L);
+
+        Apartment rented = apartment(1L, "1A", "1000.00", OccupancyStatus.RENTED);
+        rented.setCurrentResident(tenant);
+        rented.setOwner(owner);
+
+        Apartment ownerOccupied = apartment(2L, "1B", "1200.00", OccupancyStatus.OWNER_OCCUPIED);
+        ownerOccupied.setCurrentResident(owner);
+        ownerOccupied.setOwner(owner);
+
+        // No registered owner: this flat must never receive an owner charge.
+        Apartment noOwner = apartment(3L, "2A", "900.00", OccupancyStatus.RENTED);
+        noOwner.setCurrentResident(tenant);
+
+        ChargeRule ownerFund = rule(2L, "Owner building fund", ChargeRuleType.FIXED, "800.00", true);
+        ownerFund.setApplyToOwner(true);
+        ownerFund.setApplyToTenant(false);
+
+        List<ChargeRule> rules = List.of(
+                rule(1L, "Maintenance fee", ChargeRuleType.FIXED, "500.00", true),
+                ownerFund
+        );
+
+        when(chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(10L)).thenReturn(rules);
+        when(apartmentRepository.findByBuildingId(10L)).thenReturn(List.of(rented, ownerOccupied, noOwner));
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                anyLong(), any(), any(ChargePayer.class))).thenReturn(false);
+        when(serviceChargeRepository.save(any(ServiceCharge.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        GenerationSummaryResponse summary = serviceChargeService.generateCharges(
+                new GenerateChargesRequest(10L, "2027-01"));
+
+        // 2 occupant bills (1A rented, 2A without an owner) + 1 owner bill (1B only, the flat
+        // the owner lives in). The owner is not billed for 1A, the flat they rent out.
+        assertEquals(3, summary.generatedCount());
+        assertEquals(0, summary.skippedCount());
+        assertAmount("1800.00", summary.totalBilled()); // 500 + 500 + 800
+
+        List<ServiceChargeResponse> charges = summary.charges();
+        assertEquals(2, charges.stream().filter(c -> c.payerType() == ChargePayer.RESIDENT).count());
+        assertEquals(1, charges.stream().filter(c -> c.payerType() == ChargePayer.OWNER).count());
+        assertTrue(charges.stream().noneMatch(
+                        c -> "1B".equals(c.unitNumber()) && c.payerType() == ChargePayer.RESIDENT),
+                "a tenant-only rent rule must never be billed to an owner who lives in the flat");
+        assertTrue(charges.stream().noneMatch(
+                        c -> "1A".equals(c.unitNumber()) && c.payerType() == ChargePayer.OWNER),
+                "the owner must not be billed for the flat they rent out");
+
+        List<ServiceChargeResponse> ownerBills = charges.stream()
+                .filter(c -> c.payerType() == ChargePayer.OWNER)
+                .toList();
+        for (ServiceChargeResponse bill : ownerBills) {
+            assertAmount("800.00", bill.totalAmount());
+            assertEquals(1, bill.items().size());
+            assertEquals("Owner building fund", bill.items().get(0).ruleName());
+            assertTrue(!"2A".equals(bill.unitNumber()), "flat without an owner must not receive an owner charge");
+        }
+
+        List<ServiceChargeResponse> tenantBills = charges.stream()
+                .filter(c -> c.payerType() == ChargePayer.RESIDENT)
+                .toList();
+        for (ServiceChargeResponse bill : tenantBills) {
+            assertAmount("500.00", bill.totalAmount());
+            assertEquals(1, bill.items().size());
+            assertEquals("Maintenance fee", bill.items().get(0).ruleName());
+        }
+    }
+
+    @Test
+    void testGenerate_FlatTenantAndOwnerEachPayTheirOwnRules() {
+        Resident tenant = new Resident();
+        tenant.setId(7L);
+        Resident owner = new Resident();
+        owner.setId(8L);
+
+        Apartment rented = apartment(1L, "1A", "1000.00", OccupancyStatus.RENTED);
+        rented.setCurrentResident(tenant);
+        rented.setOwner(owner);
+
+        Apartment ownerOccupied = apartment(2L, "1B", "1200.00", OccupancyStatus.OWNER_OCCUPIED);
+        ownerOccupied.setCurrentResident(owner);
+        ownerOccupied.setOwner(owner);
+
+        // Rent is tenant-only; the fee is flagged for both the tenant and the owner.
+        ChargeRule rent = rule(1L, "Rent", ChargeRuleType.FIXED, "1500.00", true);
+        ChargeRule fee = rule(2L, "Maintenance fee", ChargeRuleType.FIXED, "100.00", true);
+        fee.setApplyToOwner(true);
+
+        List<ChargeRule> rules = List.of(rent, fee);
+
+        when(chargeRuleRepository.findByBuildingIdAndActiveTrueOrderByIdAsc(10L)).thenReturn(rules);
+        when(apartmentRepository.findByBuildingId(10L)).thenReturn(List.of(rented, ownerOccupied));
+        when(serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                anyLong(), any(), any(ChargePayer.class))).thenReturn(false);
+        when(serviceChargeRepository.save(any(ServiceCharge.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        GenerationSummaryResponse summary = serviceChargeService.generateCharges(
+                new GenerateChargesRequest(10L, "2027-02"));
+
+        // Rented flat: rent + fee on the tenant bill only; the owner is not billed for it.
+        List<ServiceChargeResponse> rentedBills = summary.charges().stream()
+                .filter(c -> "1A".equals(c.unitNumber()))
+                .toList();
+        assertEquals(1, rentedBills.size());
+        ServiceChargeResponse tenantBill = rentedBills.get(0);
+        assertEquals(ChargePayer.RESIDENT, tenantBill.payerType());
+        assertAmount("1600.00", tenantBill.totalAmount());
+        assertEquals(2, tenantBill.items().size());
+
+        // Owner-occupied flat: only the owner-flagged fee; rent never bills an owner.
+        List<ServiceChargeResponse> livingBills = summary.charges().stream()
+                .filter(c -> "1B".equals(c.unitNumber()))
+                .toList();
+        assertEquals(1, livingBills.size());
+        assertEquals(ChargePayer.OWNER, livingBills.get(0).payerType());
+        assertAmount("100.00", livingBills.get(0).totalAmount());
+
+        assertEquals(2, summary.generatedCount());
+        assertAmount("1700.00", summary.totalBilled());
+    }
+
+    @Test
     void testManagerIsolation_OtherManagerDenied() {
         when(directoryAccess.requireManagementAccess(manager, 99L))
                 .thenThrow(new AccessDeniedException("Management access required"));
 
         assertThrows(AccessDeniedException.class,
                 () -> serviceChargeService.createRule(
-                        new ChargeRuleRequest(99L, "Maintenance", ChargeRuleType.FIXED, new BigDecimal("500"), true)));
+                        new ChargeRuleRequest(99L, "Maintenance", ChargeRuleType.FIXED, new BigDecimal("500"), true, true, false)));
         assertThrows(AccessDeniedException.class,
                 () -> serviceChargeService.getRules(99L));
         assertThrows(AccessDeniedException.class,

@@ -39,6 +39,11 @@ const RULE_TYPES = [
   { value: 'SHARED_UTILITY', label: 'Shared utility split', hint: 'A total bill divided between flats by size.' },
 ];
 
+const PAYER_LABELS = {
+  RESIDENT: 'Tenant / occupant bill',
+  OWNER: 'Owner bill',
+};
+
 const ONLINE_CHANNELS = [
   { value: 'ONLINE_SIMULATION', channel: 'Card / SSLCommerz Sandbox', label: 'Card / SSLCommerz (Sandbox)' },
   { value: 'BKASH', channel: 'bKash Sandbox', label: 'bKash (Sandbox)' },
@@ -61,7 +66,14 @@ const OFFLINE_METHODS = [
   { value: 'CHEQUE', label: 'Cheque' },
 ];
 
-const emptyForm = { name: '', ruleType: 'FIXED', amount: '', applyToVacant: true };
+const emptyForm = {
+  name: '',
+  ruleType: 'FIXED',
+  amount: '',
+  applyToVacant: true,
+  applyToTenant: true,
+  applyToOwner: false,
+};
 
 const STATUS_STYLES = {
   PENDING: { backgroundColor: '#FEF3C7', color: '#92400E' },
@@ -231,6 +243,10 @@ function ManagerView() {
       setError('Please enter a valid amount (zero or more).');
       return;
     }
+    if (!form.applyToTenant && !form.applyToOwner) {
+      setError('Pick who pays: the tenant / occupant, the flat owner, or both.');
+      return;
+    }
     setBusy(true);
     try {
       await createChargeRule({
@@ -239,6 +255,8 @@ function ManagerView() {
         ruleType: form.ruleType,
         amount: Number(form.amount),
         applyToVacant: form.applyToVacant,
+        applyToTenant: form.applyToTenant,
+        applyToOwner: form.applyToOwner,
       });
       setForm(emptyForm);
       setSuccess('Charge rule added.');
@@ -502,8 +520,8 @@ function ManagerView() {
       <div style={styles.card}>
         <h2 style={styles.cardTitle}>Charge Rules</h2>
         <p style={styles.cardSub}>
-          Rules are added together to make each flat&rsquo;s monthly bill. Turn a rule off to leave it out of future
-          generations.
+          Rules are added together to make each flat&rsquo;s monthly bill. Each rule is billed to the tenant, the
+          flat owner, or both. Turn a rule off to leave it out of future generations.
         </p>
 
         <div style={styles.tableWrap}>
@@ -514,6 +532,8 @@ function ManagerView() {
                 <th style={styles.th}>Type</th>
                 <th style={styles.th}>Amount</th>
                 <th style={styles.th}>Vacant flats</th>
+                <th style={styles.th}>Flat tenant</th>
+                <th style={styles.th}>Flat owner</th>
                 <th style={styles.th}>Active</th>
                 <th style={styles.th}></th>
               </tr>
@@ -521,7 +541,7 @@ function ManagerView() {
             <tbody>
               {rules.length === 0 && (
                 <tr>
-                  <td style={styles.td} colSpan={6}>
+                  <td style={styles.td} colSpan={8}>
                     <span style={styles.muted}>No charge rules yet. Add one below.</span>
                   </td>
                 </tr>
@@ -534,6 +554,8 @@ function ManagerView() {
                     <span style={styles.num}>{ruleAmountText(rule)}</span>
                   </td>
                   <td style={styles.td}>{rule.applyToVacant ? 'Charged' : 'Not charged'}</td>
+                  <td style={styles.td}>{rule.applyToTenant ? 'Charged' : 'Not charged'}</td>
+                  <td style={styles.td}>{rule.applyToOwner ? 'Charged' : 'Not charged'}</td>
                   <td style={styles.td}>
                     <input type="checkbox" checked={!!rule.active} onChange={() => handleToggle(rule)} />
                   </td>
@@ -592,11 +614,45 @@ function ManagerView() {
             />
             Charge vacant flats too
           </label>
+          <label style={styles.checkLabel}>
+            <input
+              type="checkbox"
+              checked={form.applyToTenant}
+              onChange={(e) => setForm({ ...form, applyToTenant: e.target.checked })}
+            />
+            Charge flat tenant
+          </label>
+          <label style={styles.checkLabel}>
+            <input
+              type="checkbox"
+              checked={form.applyToOwner}
+              onChange={(e) => setForm({ ...form, applyToOwner: e.target.checked })}
+            />
+            Charge flat owner
+          </label>
           <button type="submit" style={styles.primaryBtn} disabled={busy || !buildingId}>
             <Plus size={15} /> Add rule
           </button>
         </form>
         {selectedType && <div style={styles.hint}>{selectedType.hint}</div>}
+        {form.applyToTenant && form.applyToOwner && (
+          <div style={styles.hint}>
+            Charged to whoever lives in the flat: the tenant on the tenant bill, or the owner on the separate
+            owner bill when the owner lives there. An owner is never billed for a flat they rent out.
+          </div>
+        )}
+        {!form.applyToTenant && form.applyToOwner && (
+          <div style={styles.hint}>
+            Billed to the owner only, and only for the flat they live in. A flat rented out to someone else
+            gets no owner bill.
+          </div>
+        )}
+        {form.applyToTenant && !form.applyToOwner && (
+          <div style={styles.hint}>
+            Billed to the flat&rsquo;s tenant only. If the owner lives in the flat there is no tenant, so this
+            rule is not charged for it.
+          </div>
+        )}
       </div>
 
       {/* Generate */}
@@ -679,6 +735,9 @@ function ManagerView() {
                     <td style={styles.td}>
                       <div style={{ fontWeight: 600 }}>{c.unitNumber}</div>
                       {c.invoiceNumber && <div style={styles.monoSmall}>{c.invoiceNumber}</div>}
+                      <span style={c.payerType === 'OWNER' ? styles.ownerPayerTag : styles.payerTag}>
+                        {PAYER_LABELS[c.payerType] || PAYER_LABELS.RESIDENT}
+                      </span>
                     </td>
                     <td style={styles.td}>{formatMonth(c.billingMonth)}</td>
                     <td style={styles.td}>
@@ -1002,6 +1061,9 @@ function ResidentView() {
                   {formatMonth(c.billingMonth)} &middot; Unit {c.unitNumber}
                 </h2>
                 {c.invoiceNumber && <div style={styles.monoSmall}>Invoice: {c.invoiceNumber}</div>}
+                <span style={c.payerType === 'OWNER' ? styles.ownerPayerTag : styles.payerTag}>
+                  {c.payerType === 'OWNER' ? 'Flat owner charge' : 'Occupant bill'}
+                </span>
               </div>
               <StatusBadge status={c.status} />
             </div>
@@ -1305,6 +1367,28 @@ const styles = {
     fontSize: '20px',
     fontWeight: 700,
     color: 'var(--text-primary)',
+  },
+  payerTag: {
+    display: 'inline-block',
+    marginTop: '4px',
+    padding: '2px 8px',
+    borderRadius: '999px',
+    fontSize: '11px',
+    fontWeight: 600,
+    backgroundColor: 'var(--bg-surface-raised, #F1F5F9)',
+    color: 'var(--text-secondary)',
+    border: '1px solid var(--border-hairline)',
+  },
+  ownerPayerTag: {
+    display: 'inline-block',
+    marginTop: '4px',
+    padding: '2px 8px',
+    borderRadius: '999px',
+    fontSize: '11px',
+    fontWeight: 600,
+    backgroundColor: 'var(--brand-tint)',
+    color: 'var(--brand-primary)',
+    border: '1px solid var(--border-hairline)',
   },
   cardTitle: {
     margin: '0 0 4px',

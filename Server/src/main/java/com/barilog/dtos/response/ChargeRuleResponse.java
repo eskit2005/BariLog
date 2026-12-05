@@ -11,6 +11,8 @@ public record ChargeRuleResponse(
         ChargeRuleType ruleType,
         BigDecimal amount,
         Boolean applyToVacant,
+        Boolean applyToTenant,
+        Boolean applyToOwner,
         Boolean active
 ) {
 }

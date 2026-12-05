@@ -33,9 +33,10 @@ public class BillReceiptExporter {
         Apartment apt = charge.getApartment();
         Building building = apt.getBuilding();
 
+        String billedUser = charge.getBilledUser() != null ? charge.getBilledUser().getName() : null;
         String payerName = payment.getPaidBy() != null
                 ? payment.getPaidBy().getName()
-                : (apt.getCurrentResident() != null ? apt.getCurrentResident().getName() : "N/A");
+                : (billedUser != null ? billedUser : "N/A");
         String verifierName = payment.getVerifiedBy() != null
                 ? payment.getVerifiedBy().getName()
                 : "Automated Gateway";
@@ -53,6 +54,7 @@ public class BillReceiptExporter {
         lines.add("  Building       : " + safeAscii(building.getName()));
         lines.add("  Address        : " + safeAscii(building.getAddress()));
         lines.add("  Unit           : " + safeAscii(apt.getUnitNumber()));
+        lines.add("  Charge Payer   : " + charge.getPayerType().name());
         lines.add("  Paid By        : " + safeAscii(payerName));
         lines.add("");
         lines.add("PAYMENT DETAILS");
