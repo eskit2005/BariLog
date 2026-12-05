@@ -243,8 +243,8 @@ public class FinancialTransparencyService {
                 .count();
 
         List<ServiceCharge> userPending = pending.stream()
-                .filter(c -> c.getApartment().getCurrentResident() != null
-                        && Objects.equals(c.getApartment().getCurrentResident().getId(), actor.getId()))
+                .filter(c -> c.getBilledUser() != null
+                        && Objects.equals(c.getBilledUser().getId(), actor.getId()))
                 .toList();
 
         BigDecimal userOutstanding = userPending.stream()

@@ -9,6 +9,8 @@ public record ChargeRuleRequest(
         String name,
         ChargeRuleType ruleType,
         BigDecimal amount,
-        Boolean applyToVacant
+        Boolean applyToVacant,
+        Boolean applyToTenant,
+        Boolean applyToOwner
 ) {
 }

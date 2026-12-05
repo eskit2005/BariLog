@@ -20,9 +20,12 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -64,6 +67,11 @@ public class ServiceChargeService {
         rule.setRuleType(request.ruleType());
         rule.setAmount(request.amount().setScale(MONEY_SCALE, RoundingMode.HALF_UP));
         rule.setApplyToVacant(request.applyToVacant() != null ? request.applyToVacant() : Boolean.TRUE);
+        rule.setApplyToTenant(request.applyToTenant() != null ? request.applyToTenant() : Boolean.TRUE);
+        rule.setApplyToOwner(request.applyToOwner() != null ? request.applyToOwner() : Boolean.FALSE);
+        if (!Boolean.TRUE.equals(rule.getApplyToTenant()) && !Boolean.TRUE.equals(rule.getApplyToOwner())) {
+            throw new IllegalArgumentException("A charge rule must bill the tenant, the flat owner, or both");
+        }
         rule.setActive(true);
 
         return serviceChargeMapper.toRuleResponse(chargeRuleRepository.save(rule));
@@ -119,16 +127,25 @@ public class ServiceChargeService {
             throw new IllegalArgumentException("Building '" + building.getName() + "' has no apartments to bill.");
         }
 
+        // "Charge flat tenant" rules bill the occupant, "Charge flat owner" rules bill the
+        // owner, and a rule flagged for both makes two separate bills.
+        List<ChargeRule> occupantRules = rules.stream()
+                .filter(rule -> !Boolean.FALSE.equals(rule.getApplyToTenant()))
+                .toList();
+        List<ChargeRule> ownerRules = rules.stream()
+                .filter(rule -> Boolean.TRUE.equals(rule.getApplyToOwner()))
+                .toList();
+
         // For shared-utility rules: total area of the flats that take part in the split.
-        Map<Long, BigDecimal> shareBase = new HashMap<>();
+        // Owner bills split over flats with a registered owner, occupant bills over every flat.
+        Map<Long, BigDecimal> occupantShareBase = new HashMap<>();
+        Map<Long, BigDecimal> ownerShareBase = new HashMap<>();
         for (ChargeRule rule : rules) {
-            if (rule.getRuleType() == ChargeRuleType.SHARED_UTILITY) {
-                BigDecimal base = apartments.stream()
-                        .filter(a -> appliesTo(rule, a))
-                        .map(Apartment::getSizeSqft)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                shareBase.put(rule.getId(), base);
+            if (rule.getRuleType() != ChargeRuleType.SHARED_UTILITY) {
+                continue;
             }
+            occupantShareBase.put(rule.getId(), shareBase(rule, apartments, false));
+            ownerShareBase.put(rule.getId(), shareBase(rule, apartments, true));
         }
 
         List<ServiceCharge> created = new ArrayList<>();
@@ -136,43 +153,43 @@ public class ServiceChargeService {
         BigDecimal totalBilled = BigDecimal.ZERO;
 
         for (Apartment apartment : apartments) {
-            // Re-running the same month never creates duplicates.
-            if (serviceChargeRepository.existsByApartmentIdAndBillingMonth(apartment.getId(), billingMonth)) {
-                skipped++;
-                continue;
-            }
-
-            ServiceCharge charge = new ServiceCharge();
-            charge.setApartment(apartment);
-            charge.setBillingMonth(billingMonth);
-            charge.setStatus(ServiceChargeStatus.PENDING);
-            charge.setGeneratedAt(Instant.now());
-
-            BigDecimal total = BigDecimal.ZERO;
-            for (ChargeRule rule : rules) {
-                if (!appliesTo(rule, apartment)) {
-                    continue;
+            // Occupant bill: the tenant's bill. It is skipped when nobody but the owner lives
+            // in the flat (owner-occupied or a tenancy that is not recorded yet), because a
+            // tenant-flagged rule (e.g. rent) must never be charged to a flat owner.
+            if (!ownerPaysOccupantBill(apartment)) {
+                ServiceCharge occupantCharge = buildCharge(
+                        apartment, billingMonth, ChargePayer.RESIDENT, occupantRules, occupantShareBase);
+                if (occupantCharge == null) {
+                    if (!occupantRules.isEmpty()) {
+                        skipped++;
+                    }
+                } else if (serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                        apartment.getId(), billingMonth, ChargePayer.RESIDENT)) {
+                    // Re-running the same month never creates duplicates.
+                    skipped++;
+                } else {
+                    created.add(serviceChargeRepository.save(occupantCharge));
+                    totalBilled = totalBilled.add(occupantCharge.getTotalAmount());
                 }
-                BigDecimal amount = calculate(rule, apartment, shareBase.get(rule.getId()));
-
-                ServiceChargeItem item = new ServiceChargeItem();
-                item.setServiceCharge(charge);
-                item.setRuleName(rule.getName());
-                item.setRuleType(rule.getRuleType());
-                item.setAmount(amount);
-                charge.getItems().add(item);
-
-                total = total.add(amount);
             }
 
-            if (charge.getItems().isEmpty()) {
+            // Owner bill: the owner pays only for the flat they live in, never for a flat
+            // they rent out to someone else. It is always a separate bill from the tenant's.
+            if (!ownerLivesHere(apartment) || ownerRules.isEmpty()) {
+                continue;
+            }
+            ServiceCharge ownerCharge = buildCharge(
+                    apartment, billingMonth, ChargePayer.OWNER, ownerRules, ownerShareBase);
+            if (ownerCharge == null) {
+                continue;
+            }
+            if (serviceChargeRepository.existsByApartmentIdAndBillingMonthAndPayerType(
+                    apartment.getId(), billingMonth, ChargePayer.OWNER)) {
                 skipped++;
                 continue;
             }
-
-            charge.setTotalAmount(total);
-            created.add(serviceChargeRepository.save(charge));
-            totalBilled = totalBilled.add(total);
+            created.add(serviceChargeRepository.save(ownerCharge));
+            totalBilled = totalBilled.add(ownerCharge.getTotalAmount());
         }
 
         List<ServiceChargeResponse> responses = created.stream()
@@ -203,7 +220,22 @@ public class ServiceChargeService {
     @Transactional(readOnly = true)
     public List<ServiceChargeResponse> getMyCharges() {
         User user = authService.getLoggedUser();
-        return serviceChargeRepository.findByApartmentCurrentResidentIdOrderByBillingMonthDesc(user.getId()).stream()
+
+        // A tenant sees the occupant bill of the flat they rent; an owner sees their
+        // owner bills (and the occupant bill when they live in the flat themselves).
+        Map<Long, ServiceCharge> visible = new LinkedHashMap<>();
+        serviceChargeRepository.findByApartmentCurrentResidentIdOrderByBillingMonthDesc(user.getId())
+                .forEach(charge -> visible.putIfAbsent(charge.getId(), charge));
+        serviceChargeRepository.findByApartmentOwnerIdOrderByBillingMonthDesc(user.getId())
+                .forEach(charge -> visible.putIfAbsent(charge.getId(), charge));
+
+        return visible.values().stream()
+                .filter(charge -> {
+                    User billedUser = charge.getBilledUser();
+                    return billedUser != null && Objects.equals(billedUser.getId(), user.getId());
+                })
+                .sorted(Comparator.comparing(ServiceCharge::getBillingMonth).reversed()
+                        .thenComparing(charge -> charge.getApartment().getUnitNumber()))
                 .map(serviceChargeMapper::toChargeResponse)
                 .toList();
     }
@@ -211,6 +243,81 @@ public class ServiceChargeService {
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
+
+    private ServiceCharge buildCharge(
+            Apartment apartment,
+            LocalDate billingMonth,
+            ChargePayer payerType,
+            List<ChargeRule> rules,
+            Map<Long, BigDecimal> shareBase) {
+        ServiceCharge charge = new ServiceCharge();
+        charge.setApartment(apartment);
+        charge.setBillingMonth(billingMonth);
+        charge.setPayerType(payerType);
+        charge.setStatus(ServiceChargeStatus.PENDING);
+        charge.setGeneratedAt(Instant.now());
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (ChargeRule rule : rules) {
+            if (!appliesTo(rule, apartment)) {
+                continue;
+            }
+            BigDecimal amount = calculate(rule, apartment, shareBase.get(rule.getId()));
+
+            ServiceChargeItem item = new ServiceChargeItem();
+            item.setServiceCharge(charge);
+            item.setRuleName(rule.getName());
+            item.setRuleType(rule.getRuleType());
+            item.setAmount(amount);
+            charge.getItems().add(item);
+
+            total = total.add(amount);
+        }
+
+        if (charge.getItems().isEmpty()) {
+            return null;
+        }
+        charge.setTotalAmount(total);
+        return charge;
+    }
+
+    /**
+     * True when the flat is occupied by its owner, so an occupant bill would be payable by the
+     * owner. Such bills are skipped: only "Charge flat owner" rules reach an owner. Vacant flats
+     * keep their occupant bill because charging them is opted into with "charge vacant flats".
+     */
+    private boolean ownerPaysOccupantBill(Apartment apartment) {
+        if (apartment.getOwner() == null || hasDistinctTenant(apartment)) {
+            return false;
+        }
+        return apartment.getOccupancyStatus() != OccupancyStatus.VACANT;
+    }
+
+    /** True when the flat's registered owner is also the person living in it. */
+    private boolean ownerLivesHere(Apartment apartment) {
+        User owner = apartment.getOwner();
+        User resident = apartment.getCurrentResident();
+        return owner != null && resident != null && Objects.equals(owner.getId(), resident.getId());
+    }
+
+    /** True when a tenant (someone other than the flat owner) lives in the flat. */
+    private boolean hasDistinctTenant(Apartment apartment) {
+        User owner = apartment.getOwner();
+        User resident = apartment.getCurrentResident();
+        if (resident == null) {
+            return false;
+        }
+        return owner == null || !Objects.equals(resident.getId(), owner.getId());
+    }
+
+    /** Total area of the flats that take part in a shared-utility split. */
+    private BigDecimal shareBase(ChargeRule rule, List<Apartment> apartments, boolean ownerOnly) {
+        return apartments.stream()
+                .filter(a -> appliesTo(rule, a))
+                .filter(a -> !ownerOnly || a.getOwner() != null)
+                .map(Apartment::getSizeSqft)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
 
     private boolean appliesTo(ChargeRule rule, Apartment apartment) {
         return Boolean.TRUE.equals(rule.getApplyToVacant())
