@@ -9,6 +9,7 @@ import java.util.List;
 
 public record ServiceChargeResponse(
         Long id,
+        String invoiceNumber,
         Long apartmentId,
         String unitNumber,
         Long buildingId,
@@ -16,6 +17,7 @@ public record ServiceChargeResponse(
         BigDecimal totalAmount,
         ServiceChargeStatus status,
         Instant generatedAt,
-        List<ServiceChargeItemResponse> items
+        List<ServiceChargeItemResponse> items,
+        List<BillPaymentResponse> payments
 ) {
 }

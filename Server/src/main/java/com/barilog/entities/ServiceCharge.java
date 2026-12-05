@@ -42,4 +42,8 @@ public class ServiceCharge {
 
     @OneToMany(mappedBy = "serviceCharge", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ServiceChargeItem> items = new ArrayList<>();
+
+    @OneToMany(mappedBy = "serviceCharge", cascade = CascadeType.ALL)
+    @OrderBy("id DESC")
+    private List<BillPayment> payments = new ArrayList<>();
 }

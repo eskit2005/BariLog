@@ -307,6 +307,42 @@ export const getServiceCharges = (buildingId, month) => {
 
 export const getMyServiceCharges = () => apiFetch('/service-charges/my');
 
+// ----------------- Bill Payment & Receipt API (Feature 06) -----------------
+export const payServiceChargeOnline = (id, payload) =>
+  apiFetch(`/service-charges/${id}/pay-online`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const submitManualPayment = (id, formData) =>
+  apiFetch(`/service-charges/${id}/manual-payment`, {
+    method: 'POST',
+    body: formData,
+  });
+
+export const recordOfflinePayment = (id, payload) =>
+  apiFetch(`/service-charges/${id}/record-payment`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const getPendingPayments = (buildingId) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  return apiFetch(`/payments/pending?buildingId=${buildingId}`);
+};
+
+export const verifyBillPayment = (paymentId, payload) =>
+  apiFetch(`/payments/${paymentId}/verify`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const downloadPaymentSlip = (paymentId, fallbackFilename = 'payment-slip') =>
+  apiDownload(`/payments/${paymentId}/slip`, fallbackFilename);
+
+export const downloadPaymentReceiptPdf = (paymentId, fallbackFilename = 'barilog-receipt.pdf') =>
+  apiDownload(`/payments/${paymentId}/receipt/pdf`, fallbackFilename);
+
 // ----------------- Residency & Tenancy API (Feature 02) -----------------
 export const getResidentProfiles = (buildingId) => {
   const qs = buildingId && buildingId !== 'null' ? `?buildingId=${buildingId}` : '';

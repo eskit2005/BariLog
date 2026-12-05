@@ -86,7 +86,8 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Automated batch generation on the 1st of every month using scheduled background tasks.
   * Late fee penalties and early payment discount rules.
 
-* **06. Bill Payment and Receipt Management** `[Planned]`
+* **06. Bill Payment and Receipt Management** `[Implemented]`
+  * **Current:** Integrated into `/finance` (`ServiceCharges.jsx`), `/api/service-charges/{id}/pay-online`, `/api/service-charges/{id}/manual-payment`, `/api/service-charges/{id}/record-payment`, `/api/payments/pending`, `/api/payments/{id}/verify`, `/api/payments/{id}/slip`, and `/api/payments/{id}/receipt/pdf` (`V9__bill_payments_and_receipts.sql`). Residents view monthly dues with deterministic `INV-YYYYMM-######` invoice numbers and itemized breakdowns, pay via online gateway simulation (Card/SSLCommerz, bKash, Nagad sandbox), or upload manual payment slips (PNG/JPG/WEBP/PDF) for manager verification. Managers/admins verify or reject pending slips (or record offline payments) with cross-building isolation via `DirectoryAccessService`. Verified payments generate unique `RCP-YYYYMM-######` receipt numbers, downloadable PDF receipts, and update `ServiceCharge.status` to `PAID`, automatically updating Feature 08 financial transparency metrics.
   * Digital ledger of monthly dues, breakdown of costs (water, generator, security, elevator maintenance, sinking fund).
   * Online payment simulation/gateway integration, manual payment slip uploads, manager verification.
   * Automated receipt generation (PDF) with unique invoice numbers and payment tracking.

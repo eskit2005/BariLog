@@ -7,6 +7,11 @@ spring:
   application:
     name: barilog-server
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
   datasource:
     # foreign_keys=on is REQUIRED: SQLite ignores ON DELETE CASCADE/RESTRICT without it.
     # busy_timeout stops "database is locked" errors during local dev.
