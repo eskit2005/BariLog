@@ -497,3 +497,86 @@ export const downloadFinancialReport = (format, params) => {
     `barilog-financial-statement.${ext}`
   );
 };
+
+// ----------------- Expense & Budget Tracking API (Feature 07 / R7) -----------------
+export const getBudgetCategories = (buildingId, includeInactive = false) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({
+    buildingId: String(buildingId),
+    includeInactive: String(includeInactive),
+  });
+  return apiFetch(`/expenses/categories?${query.toString()}`);
+};
+
+export const createBudgetCategory = (payload) =>
+  apiFetch('/expenses/categories', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateBudgetCategory = (id, payload) =>
+  apiFetch(`/expenses/categories/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const setBudgetCategoryActive = (id, value) =>
+  apiFetch(`/expenses/categories/${id}/active?value=${value}`, {
+    method: 'PATCH',
+  });
+
+export const deleteBudgetCategory = (id) =>
+  apiFetch(`/expenses/categories/${id}`, {
+    method: 'DELETE',
+  });
+
+export const getBudgetAllocations = ({ buildingId, period, year, month } = {}) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (period) query.set('period', period);
+  if (year) query.set('year', String(year));
+  if (period === 'MONTHLY' && month) query.set('month', String(month));
+  return apiFetch(`/expenses/allocations?${query.toString()}`);
+};
+
+export const createBudgetAllocation = (payload) =>
+  apiFetch('/expenses/allocations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateBudgetAllocation = (id, payload) =>
+  apiFetch(`/expenses/allocations/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const getExpenses = ({ buildingId, period, year, month, categoryId } = {}) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (period) query.set('period', period);
+  if (year) query.set('year', String(year));
+  if (period === 'MONTHLY' && month) query.set('month', String(month));
+  if (categoryId) query.set('categoryId', String(categoryId));
+  return apiFetch(`/expenses?${query.toString()}`);
+};
+
+export const createExpense = (payload) =>
+  apiFetch('/expenses', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateExpense = (id, payload) =>
+  apiFetch(`/expenses/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const getBudgetOverview = ({ buildingId, period = 'MONTHLY', year, month } = {}) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve(null);
+  const query = new URLSearchParams({ buildingId: String(buildingId), period });
+  if (year) query.set('year', String(year));
+  if (period === 'MONTHLY' && month) query.set('month', String(month));
+  return apiFetch(`/expenses/overview?${query.toString()}`);
+};
