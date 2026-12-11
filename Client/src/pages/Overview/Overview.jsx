@@ -28,9 +28,9 @@ export const Overview = () => {
       ready: true,
     },
     {
-      title: 'Documents & Repository',
+      title: 'Document Repository',
       feature: 'Feature 03 (Active)',
-      desc: 'Digital repository for official bylaws, community notices, maintenance agreements, and resident complaints.',
+      desc: 'Official building files (bylaws, leases, contracts, insurance) with Public or Managers-only access, preview, download and expiry reminders.',
       icon: FileText,
       path: '/documents',
       ready: true,

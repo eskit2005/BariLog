@@ -7,12 +7,12 @@ import Register from './pages/Auth/Register';
 import ApartmentRegistry from './pages/ApartmentRegistry/ApartmentRegistry';
 import Overview from './pages/Overview/Overview';
 import ResidentDirectory from './pages/ResidentDirectory/ResidentDirectory';
-import DocumentRepository from './pages/DocumentRepository/DocumentRepository';
 import ServiceCharges from './pages/ServiceCharges/ServiceCharges';
 import FinancialTransparency from './pages/FinancialTransparency/FinancialTransparency';
 import ExpenseTrackingView from './pages/ExpenseTracking/ExpenseTrackingView';
 import ResidentManagementView from './pages/ResidentManagement/ResidentManagementView';
 import GuestAshbe from './pages/GuestAshbe/GuestAshbe';
+import DocumentRepositoryView from './pages/DocumentRepository/DocumentRepositoryView';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -56,11 +56,11 @@ export const App = () => {
             <Route path="apartments" element={<ApartmentRegistry />} />
             <Route path="residents" element={<ResidentManagementView />} />
             <Route path="directory" element={<ResidentDirectory />} />
-            <Route path="documents" element={<DocumentRepository />} />
             <Route path="finance" element={<ServiceCharges />} />
             <Route path="expenses" element={<ExpenseTrackingView />} />
             <Route path="transparency" element={<FinancialTransparency />} />
             <Route path="guests" element={<GuestAshbe />} />
+            <Route path="documents" element={<DocumentRepositoryView />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
