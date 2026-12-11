@@ -560,3 +560,56 @@ export const getExpiringDocuments = (buildingId, days = 30) =>
 // Returns { blob, filename }; inline=true asks the server to allow in-browser preview
 export const fetchDocumentFile = (id, inline = false, fallbackFilename = 'document') =>
   apiDownload(`/documents/${id}/file?inline=${inline}`, fallbackFilename);
+
+// ----------------- Community Marketplace API (F21) -----------------
+export const getClassLevels = () => apiFetch('/marketplace/class-levels');
+
+export const getMarketplaceListings = (buildingId, { category, search, mine } = {}) => {
+  if (!buildingId) return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (category) query.append('category', category);
+  if (search) query.append('search', search);
+  if (mine) query.append('mine', 'true');
+  return apiFetch(`/marketplace/listings?${query.toString()}`);
+};
+
+export const createMarketplaceListing = (payload) =>
+  apiFetch('/marketplace/listings', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+// Tutoring: apply / read applications
+export const applyAsTutor = (id, university, message) =>
+  apiFetch(`/marketplace/listings/${id}/applications`, {
+    method: 'POST',
+    body: JSON.stringify({ university, message }),
+  });
+
+export const getTutorApplications = (id) => apiFetch(`/marketplace/listings/${id}/applications`);
+
+// Furniture: book / cancel booking
+export const bookFurniture = (id) => apiFetch(`/marketplace/listings/${id}/book`, { method: 'PATCH' });
+
+export const cancelFurnitureBooking = (id) =>
+  apiFetch(`/marketplace/listings/${id}/cancel-booking`, { method: 'PATCH' });
+
+// Owner: close (tutor found / item sold)
+export const closeMarketplaceListing = (id) =>
+  apiFetch(`/marketplace/listings/${id}/close`, { method: 'PATCH' });
+
+// Manager: moderation
+export const hideMarketplaceListing = (id, note) =>
+  apiFetch(`/marketplace/listings/${id}/hide`, {
+    method: 'PATCH',
+    body: JSON.stringify({ note }),
+  });
+
+export const restoreMarketplaceListing = (id) =>
+  apiFetch(`/marketplace/listings/${id}/restore`, { method: 'PATCH' });
+
+export const selectTutor = (listingId, applicationId) =>
+  apiFetch(`/marketplace/listings/${listingId}/applications/${applicationId}/select`, { method: 'PATCH' });
+
+// Events on my marketplace items (for the notification count)
+export const getMarketplaceActivity = () => apiFetch('/marketplace/my-activity');
