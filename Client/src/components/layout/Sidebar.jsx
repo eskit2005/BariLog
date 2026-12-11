@@ -2,12 +2,12 @@ import React from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { 
   Building2, 
-  FileText, 
   Home, 
   Landmark,
   Receipt, 
   Wallet,
   Users,
+  FileText,
   Wrench, 
   ShieldCheck, 
   DoorOpen, 
@@ -39,7 +39,9 @@ export const Sidebar = ({ user, onLogout }) => {
     { label: 'Apartment Registry', to: '/apartments', icon: Building2 },
     ...(isManager ? [{ label: 'Residency & Tenancy', to: '/residents', icon: Users }] : []),
     ...(user?.role !== 'STAFF' ? [{ label: 'Resident Directory', to: '/directory', icon: ShieldCheck }] : []),
-    { label: 'Documents & Repository', to: '/documents', icon: FileText },
+    ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
+      ? [{ label: 'Document Repository', to: '/documents', icon: FileText }]
+      : []),
     { label: 'Finance & Ledger', to: '/finance', icon: Receipt },
     ...(isManager ? [{ label: 'Expense & Budget', to: '/expenses', icon: Wallet }] : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
