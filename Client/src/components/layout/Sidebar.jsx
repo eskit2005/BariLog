@@ -11,11 +11,13 @@ import {
   Wrench, 
   ShieldCheck, 
   DoorOpen, 
+  Store,
   BarChart3, 
   LogOut 
 } from 'lucide-react';
 import Logo from '../common/Logo';
 import useGuestAshbeBadge from '../../hooks/useGuestAshbeBadge';
+import useMarketplaceBadge from '../../hooks/useMarketplaceBadge';
 
 export const Sidebar = ({ user, onLogout }) => {
   const navigate = useNavigate();
@@ -33,6 +35,7 @@ export const Sidebar = ({ user, onLogout }) => {
 
   const isManager = user?.role === 'MANAGER' || user?.role === 'ADMIN';
   const guestAshbeCount = useGuestAshbeBadge(user);
+  const marketplaceCount = useMarketplaceBadge(user);
 
   const navItems = [
     { label: 'Overview', to: '/', icon: Home, end: true },
@@ -50,6 +53,9 @@ export const Sidebar = ({ user, onLogout }) => {
     { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
     ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
       ? [{ label: 'Guest Ashbe', to: '/guests', icon: DoorOpen, count: guestAshbeCount }]
+      : []),
+    ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
+      ? [{ label: 'Community Marketplace', to: '/marketplace', icon: Store, count: marketplaceCount.total }]
       : []),
     { label: 'Audit & Analytics', to: '/analytics', icon: BarChart3, badge: 'Soon' },
   ];

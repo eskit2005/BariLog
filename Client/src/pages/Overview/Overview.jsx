@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, FileText, Landmark } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -33,6 +33,14 @@ export const Overview = () => {
       desc: 'Official building files (bylaws, leases, contracts, insurance) with Public or Managers-only access, preview, download and expiry reminders.',
       icon: FileText,
       path: '/documents',
+      ready: true,
+    },
+    {
+      title: 'Community Marketplace',
+      feature: 'Feature 21 (Active)',
+      desc: 'Residents request tutors from BRACU, NSU, DU or BUET and buy or sell used furniture within their building, with manager moderation.',
+      icon: Store,
+      path: '/marketplace',
       ready: true,
     },
     {
