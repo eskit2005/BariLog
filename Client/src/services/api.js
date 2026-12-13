@@ -613,3 +613,34 @@ export const selectTutor = (listingId, applicationId) =>
 
 // Events on my marketplace items (for the notification count)
 export const getMarketplaceActivity = () => apiFetch('/marketplace/my-activity');
+
+// ----------------- CommuteMate API (resident carpooling) -----------------
+// Upcoming rides of a building (today's not yet departed, and tomorrow's)
+export const getCommuteRides = (buildingId) => apiFetch(`/commutemate/rides?buildingId=${buildingId}`);
+
+// Post a ride for tomorrow
+export const postCommuteRide = (payload) =>
+  apiFetch('/commutemate/rides', { method: 'POST', body: JSON.stringify(payload) });
+
+export const startCommuteRide = (id) => apiFetch(`/commutemate/rides/${id}/start`, { method: 'PATCH' });
+
+// Ride reached the destination: waits for a manager to confirm (Done)
+export const endCommuteRide = (id) => apiFetch(`/commutemate/rides/${id}/end`, { method: 'PATCH' });
+
+// Manager confirms the trip; the ride and its notifications are removed
+export const completeCommuteRide = (id) => apiFetch(`/commutemate/rides/${id}/complete`, { method: 'PATCH' });
+
+export const cancelCommuteRide = (id) => apiFetch(`/commutemate/rides/${id}/cancel`, { method: 'PATCH' });
+
+export const bookCommuteSeat = (id, phone) =>
+  apiFetch(`/commutemate/rides/${id}/book`, { method: 'POST', body: JSON.stringify({ phone }) });
+
+export const cancelCommuteBooking = (id) => apiFetch(`/commutemate/rides/${id}/cancel-booking`, { method: 'PATCH' });
+
+export const hideCommuteRide = (id, note) =>
+  apiFetch(`/commutemate/rides/${id}/hide`, { method: 'PATCH', body: JSON.stringify({ note }) });
+
+export const restoreCommuteRide = (id) => apiFetch(`/commutemate/rides/${id}/restore`, { method: 'PATCH' });
+
+// Events for the CommuteMate notification count
+export const getCommuteActivity = () => apiFetch('/commutemate/my-activity');

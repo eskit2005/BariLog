@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark, Car } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -41,6 +41,14 @@ export const Overview = () => {
       desc: 'Residents request tutors from BRACU, NSU, DU or BUET and buy or sell used furniture within their building, with manager moderation.',
       icon: Store,
       path: '/marketplace',
+      ready: true,
+    },
+    {
+      title: 'CommuteMate',
+      feature: 'CommuteMate (Active)',
+      desc: 'Residents going the same way share rides: post a ride for any date with seats, fare and car number, and neighbours book a seat with their phone number.',
+      icon: Car,
+      path: '/commutemate',
       ready: true,
     },
     {

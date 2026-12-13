@@ -13,6 +13,7 @@ import ExpenseTrackingView from './pages/ExpenseTracking/ExpenseTrackingView';
 import ResidentManagementView from './pages/ResidentManagement/ResidentManagementView';
 import GuestAshbe from './pages/GuestAshbe/GuestAshbe';
 import CommunityMarketplaceView from './pages/CommunityMarketplace/CommunityMarketplaceView';
+import CommuteMateView from './pages/CommuteMate/CommuteMateView';
 import DocumentRepositoryView from './pages/DocumentRepository/DocumentRepositoryView';
 
 const ProtectedRoute = ({ children }) => {
@@ -62,6 +63,7 @@ export const App = () => {
             <Route path="transparency" element={<FinancialTransparency />} />
             <Route path="guests" element={<GuestAshbe />} />
             <Route path="marketplace" element={<CommunityMarketplaceView />} />
+            <Route path="commutemate" element={<CommuteMateView />} />
             <Route path="documents" element={<DocumentRepositoryView />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

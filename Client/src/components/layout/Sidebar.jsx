@@ -12,12 +12,14 @@ import {
   ShieldCheck, 
   DoorOpen, 
   Store,
+  Car,
   BarChart3, 
   LogOut 
 } from 'lucide-react';
 import Logo from '../common/Logo';
 import useGuestAshbeBadge from '../../hooks/useGuestAshbeBadge';
 import useMarketplaceBadge from '../../hooks/useMarketplaceBadge';
+import useCommuteMateBadge from '../../hooks/useCommuteMateBadge';
 
 export const Sidebar = ({ user, onLogout }) => {
   const navigate = useNavigate();
@@ -36,6 +38,7 @@ export const Sidebar = ({ user, onLogout }) => {
   const isManager = user?.role === 'MANAGER' || user?.role === 'ADMIN';
   const guestAshbeCount = useGuestAshbeBadge(user);
   const marketplaceCount = useMarketplaceBadge(user);
+  const commuteMateCount = useCommuteMateBadge(user);
 
   const navItems = [
     { label: 'Overview', to: '/', icon: Home, end: true },
@@ -56,6 +59,9 @@ export const Sidebar = ({ user, onLogout }) => {
       : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'Community Marketplace', to: '/marketplace', icon: Store, count: marketplaceCount.total }]
+      : []),
+    ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
+      ? [{ label: 'CommuteMate', to: '/commutemate', icon: Car, count: commuteMateCount }]
       : []),
     { label: 'Audit & Analytics', to: '/analytics', icon: BarChart3, badge: 'Soon' },
   ];
