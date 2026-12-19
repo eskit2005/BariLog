@@ -22,7 +22,7 @@
 2. [User Roles & Access Levels](#user-roles--access-levels)
 3. [Architecture & Tech Stack](#architecture--tech-stack)
 4. [Repository Structure](#repository-structure)
-5. [Implemented Modules (Features 01–05, 08, 14)](#implemented-modules-features-0105-08-14)
+5. [Implemented Modules (Features 01–06, 08, 14–15)](#implemented-modules-features-0106-08-1415)
 6. [20-Feature Collaborative Roadmap](#20-feature-collaborative-roadmap)
 7. [Quick Start Guide](#quick-start-guide)
 8. [Quick Usage Walkthrough](#quick-usage-walkthrough)
@@ -161,7 +161,7 @@ BariLog/
 
 ---
 
-## Implemented Modules (Features 01–05, 08, 14)
+## Implemented Modules (Features 01–06, 08, 14–15)
 
 - **01. Apartment Registry & Occupancy (`/apartments`)**: Building and floor hierarchy, physical unit specs (`sizeSqft`, BHK, meters, parking), interactive elevation matrix & list views, occupancy state machine (`VACANT`, `OWNER_OCCUPIED`, `RENTED`), occupancy audit history, occupied-unit deletion guard, manager/tenancy decoupling, and strict multi-building manager isolation.
 - **02. Resident & Tenancy Management (`/residents`)**: Resident profiles, emergency contacts, tenancy agreements, lease lifecycle, and move-in/move-out inspections.
@@ -171,6 +171,7 @@ BariLog/
 - **06. Bill Payment & Receipts (`/finance`)**: Tenants and owners each see and pay only the bill addressed to them (`payerType` `RESIDENT` / `OWNER`), with online gateway simulation, manual slip upload and manager verification, offline recording, and PDF receipts. Managers still see and verify every bill for their buildings.
 - **08. Financial Transparency Dashboard (`/transparency`)**: Building-scoped, read-only resident portal displaying approved monthly/annual income vs. expenditure, sinking & reserve fund balances, anonymized aggregate outstanding dues, 6-month/12-month comparison charts, category breakdowns, and downloadable **PDF** and **Excel (CSV)** statements.
 - **14. Guest Ashbe — Visitor Pre-Approval & Gate Verification (`/guests`)**: Resident visitor pre-approval passes with 6-digit gate verification codes, security/manager approval & gate check-in workflow.
+- **15. Parcel & Courier Delivery Register (`/parcels`)**: Security logs parcels at the gate for a flat (courier + optional note); the flat's resident sees a 4-digit pickup code, and security enters that code to mark the parcel collected.
 
 ---
 
@@ -185,7 +186,7 @@ Statuses reflect the current codebase (`main`).
 | | **03** | **Digital Document Repository** | **Alid** | **Implemented** |
 | | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented** |
 | **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | **Farhan** | **Implemented** |
-| | 06 | Bill Payment & Digital Receipt Management | — | Planned |
+| | **06** | **Bill Payment & Digital Receipt Management** | — | **Implemented** |
 | | 07 | Expense & Budget Category Tracking | — | Planned |
 | | **08** | **Financial Transparency Dashboard** | **Ibrahim** | **Implemented** |
 | **C. Maintenance & Resources** | 09 | Maintenance Complaint & Ticketing System | — | Partial: OPEN → RESOLVED only |
@@ -194,7 +195,7 @@ Statuses reflect the current codebase (`main`).
 | | 12 | Repair Vendor & Quotation Management | — | Planned |
 | | 13 | Shared Facility Booking (Rooftop, Hall) | — | Planned |
 | **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid** | **Implemented** |
-| | 15 | Parcel & Courier Delivery Register | — | Planned |
+| | **15** | **Parcel & Courier Delivery Register** | — | **Implemented** |
 | | 16 | Notices, Resident Polls & Decisions | — | Partial: notices only |
 | | 17 | Incident & Emergency Incident Broadcast | — | Planned |
 | **E. Intelligence & Audit** | 18 | Smart Notifications & Multi-channel Reminders | — | Partial: page expiry reminders only |

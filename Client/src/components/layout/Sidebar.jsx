@@ -11,6 +11,7 @@ import {
   Wrench, 
   ShieldCheck, 
   DoorOpen, 
+  Package,
   Store,
   Car,
   BarChart3, 
@@ -56,6 +57,9 @@ export const Sidebar = ({ user, onLogout }) => {
     { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
     ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
       ? [{ label: 'Guest Ashbe', to: '/guests', icon: DoorOpen, count: guestAshbeCount }]
+      : []),
+    ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
+      ? [{ label: 'Parcel Register', to: '/parcels', icon: Package }]
       : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'Community Marketplace', to: '/marketplace', icon: Store, count: marketplaceCount.total }]
