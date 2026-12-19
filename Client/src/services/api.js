@@ -679,3 +679,74 @@ export const restoreCommuteRide = (id) => apiFetch(`/commutemate/rides/${id}/res
 
 // Events for the CommuteMate notification count
 export const getCommuteActivity = () => apiFetch('/commutemate/my-activity');
+
+// ----------------- Preventive Maintenance Scheduler API (Feature 11 / R11) -----------------
+export const getPreventiveSchedules = (buildingId) => {
+  const qs = buildingId && buildingId !== 'null' ? `?buildingId=${buildingId}` : '';
+  return apiFetch(`/preventive-maintenance/schedules${qs}`);
+};
+
+export const createPreventiveSchedule = (payload) =>
+  apiFetch('/preventive-maintenance/schedules', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updatePreventiveSchedule = (id, payload) =>
+  apiFetch(`/preventive-maintenance/schedules/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const setPreventiveScheduleActive = (id, value) =>
+  apiFetch(`/preventive-maintenance/schedules/${id}/active?value=${value}`, {
+    method: 'PATCH',
+  });
+
+export const generateDueWorkOrders = ({ buildingId, asOfDate } = {}) => {
+  const query = new URLSearchParams();
+  if (buildingId && buildingId !== 'null') query.set('buildingId', String(buildingId));
+  if (asOfDate) query.set('asOfDate', asOfDate);
+  const qs = query.toString();
+  return apiFetch(`/preventive-maintenance/generate-due${qs ? `?${qs}` : ''}`, {
+    method: 'POST',
+  });
+};
+
+export const getPreventiveWorkOrders = ({ buildingId, status } = {}) => {
+  const query = new URLSearchParams();
+  if (buildingId && buildingId !== 'null') query.set('buildingId', String(buildingId));
+  if (status) query.set('status', status);
+  const qs = query.toString();
+  return apiFetch(`/preventive-maintenance/work-orders${qs ? `?${qs}` : ''}`);
+};
+
+export const getPreventiveWorkOrder = (id) =>
+  apiFetch(`/preventive-maintenance/work-orders/${id}`);
+
+export const assignWorkOrderStaff = (id, assignedStaffId) =>
+  apiFetch(`/preventive-maintenance/work-orders/${id}/assign`, {
+    method: 'PATCH',
+    body: JSON.stringify({ assignedStaffId }),
+  });
+
+export const updateWorkOrderChecklist = (id, payload) =>
+  apiFetch(`/preventive-maintenance/work-orders/${id}/checklist`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const completePreventiveWorkOrder = (id, payload) =>
+  apiFetch(`/preventive-maintenance/work-orders/${id}/complete`, {
+    method: 'POST',
+    body: JSON.stringify(payload || {}),
+  });
+
+export const getMaintenanceCalendar = ({ year, month, buildingId } = {}) => {
+  const query = new URLSearchParams();
+  if (year) query.set('year', String(year));
+  if (month) query.set('month', String(month));
+  if (buildingId && buildingId !== 'null') query.set('buildingId', String(buildingId));
+  const qs = query.toString();
+  return apiFetch(`/preventive-maintenance/calendar${qs ? `?${qs}` : ''}`);
+};

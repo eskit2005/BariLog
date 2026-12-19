@@ -9,6 +9,7 @@ import {
   Users,
   FileText,
   Wrench, 
+  Calendar,
   ShieldCheck, 
   DoorOpen, 
   Package,
@@ -56,6 +57,9 @@ export const Sidebar = ({ user, onLogout }) => {
       ? [{ label: 'Financial Transparency', to: '/transparency', icon: Landmark }]
       : []),
     { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
+    ...(['MANAGER', 'ADMIN', 'STAFF'].includes(user?.role)
+      ? [{ label: 'Preventive Maintenance', to: '/preventive-maintenance', icon: Calendar }]
+      : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
       ? [{ label: 'Guest Ashbe', to: '/guests', icon: DoorOpen, count: guestAshbeCount }]
       : []),
