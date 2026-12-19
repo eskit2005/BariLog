@@ -1,0 +1,40 @@
+{
+  "hash": "04bd8ff4",
+  "configHash": "934b34b0",
+  "lockfileHash": "8a8f643d",
+  "browserHash": "06db721d",
+  "optimized": {
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "7e94bc3d",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "d5ec7f12",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "3480ef9c",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../node_modules/lucide-react/dist/esm/lucide-react.mjs",
+      "file": "lucide-react.js",
+      "fileHash": "76f30d46",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-JAHTMBDC": {
+      "file": "chunk-JAHTMBDC.js"
+    },
+    "chunk-R6TYCKWU": {
+      "file": "chunk-R6TYCKWU.js"
+    }
+  }
+}
