@@ -406,6 +406,37 @@ export const verifyGuestCode = (code) =>
     body: JSON.stringify({ code }),
   });
 
+// ----------------- Maintenance Tickets API (Feature 09) -----------------
+export const getMaintenanceTickets = () => apiFetch('/maintenance/tickets');
+
+export const createMaintenanceTicket = (payload) =>
+  apiFetch('/maintenance/tickets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateMaintenanceTicketStatus = (id, payload) =>
+  apiFetch(`/maintenance/tickets/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteMaintenanceTicket = (id) =>
+  apiFetch(`/maintenance/tickets/${id}`, {
+    method: 'DELETE',
+  });
+
+export const uploadMaintenancePhoto = (id, formData) =>
+  apiFetch(`/maintenance/tickets/${id}/photos`, {
+    method: 'POST',
+    body: formData,
+  });
+
+export const fetchMaintenancePhoto = (ticketId, photoId) =>
+  apiDownload(`/maintenance/tickets/${ticketId}/photos/${photoId}?inline=true`, 'photo');
+
+export const getMaintenanceStaff = () => apiFetch('/maintenance/staff');
+
 // ----------------- Parcel Register API (Feature 15 - parcels & deliveries) -----------------
 export const getParcels = () => apiFetch('/parcels');
 

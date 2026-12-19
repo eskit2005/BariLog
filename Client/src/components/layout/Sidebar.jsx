@@ -57,7 +57,9 @@ export const Sidebar = ({ user, onLogout }) => {
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'Financial Transparency', to: '/transparency', icon: Landmark }]
       : []),
-    { label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench, badge: 'Soon' },
+    ...(['RESIDENT', 'MANAGER', 'ADMIN', 'STAFF'].includes(user?.role)
+      ? [{ label: 'Maintenance & SLA', to: '/maintenance', icon: Wrench }]
+      : []),
     ...(['MANAGER', 'ADMIN', 'STAFF'].includes(user?.role)
       ? [{ label: 'Preventive Maintenance', to: '/preventive-maintenance', icon: Calendar }]
       : []),

@@ -14,6 +14,7 @@ import ResidentManagementView from './pages/ResidentManagement/ResidentManagemen
 import GuestAshbe from './pages/GuestAshbe/GuestAshbe';
 import ParcelRegister from './pages/ParcelRegister/ParcelRegister';
 import IncidentReporting from './pages/IncidentReporting/IncidentReporting';
+import Maintenance from './pages/Maintenance/Maintenance';
 import CommunityMarketplaceView from './pages/CommunityMarketplace/CommunityMarketplaceView';
 import CommuteMateView from './pages/CommuteMate/CommuteMateView';
 import DocumentRepositoryView from './pages/DocumentRepository/DocumentRepositoryView';
@@ -68,6 +69,7 @@ export const App = () => {
             <Route path="guests" element={<GuestAshbe />} />
             <Route path="parcels" element={<ParcelRegister />} />
             <Route path="incidents" element={<IncidentReporting />} />
+            <Route path="maintenance" element={<Maintenance />} />
             <Route path="marketplace" element={<CommunityMarketplaceView />} />
             <Route path="commutemate" element={<CommuteMateView />} />
             <Route path="documents" element={<DocumentRepositoryView />} />

@@ -68,12 +68,12 @@ export const Overview = () => {
       ready: true,
     },
     {
-      title: 'Maintenance & SLA Telemetry',
-      feature: 'Features 09–13',
-      desc: 'Complaint ticketing with photos, priority SLA timers, recurring preventive maintenance, and vendor quotations.',
+      title: 'Maintenance & SLA',
+      feature: 'Feature 09 (Active)',
+      desc: 'Residents raise maintenance complaints with category, flat or common-area location, priority, description and photos. Managers assign staff and track the ticket lifecycle.',
       icon: Wrench,
       path: '/maintenance',
-      ready: false,
+      ready: true,
     },
     {
       title: 'Parcel Register',

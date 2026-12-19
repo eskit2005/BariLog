@@ -33,3 +33,8 @@ Thumbs.db
 
 # Local agent context handoff
 CONTEXT.md
+
+# Local project documentation
+README.md
+FEATURES.md
+DESIGN.md
