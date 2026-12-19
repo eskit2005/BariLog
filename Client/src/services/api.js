@@ -750,3 +750,138 @@ export const getMaintenanceCalendar = ({ year, month, buildingId } = {}) => {
   const qs = query.toString();
   return apiFetch(`/preventive-maintenance/calendar${qs ? `?${qs}` : ''}`);
 };
+
+// ----------------- Repair Vendor & Quotation Management API (Feature 12 / R12) -----------------
+export const getVendors = (buildingId, { approvedOnly, specialty, search } = {}) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (approvedOnly) query.set('approvedOnly', 'true');
+  if (specialty) query.set('specialty', specialty);
+  if (search) query.set('search', search);
+  return apiFetch(`/vendors?${query.toString()}`);
+};
+
+export const getVendor = (id) => apiFetch(`/vendors/${id}`);
+
+export const createVendor = (payload) =>
+  apiFetch('/vendors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateVendor = (id, payload) =>
+  apiFetch(`/vendors/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const getRepairJobs = (buildingId) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  return apiFetch(`/vendors/jobs?buildingId=${buildingId}`);
+};
+
+export const createRepairJob = (payload) =>
+  apiFetch('/vendors/jobs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const getVendorQuotations = (buildingId, { repairJobId, vendorId } = {}) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (repairJobId) query.set('repairJobId', String(repairJobId));
+  if (vendorId) query.set('vendorId', String(vendorId));
+  return apiFetch(`/vendors/quotations?${query.toString()}`);
+};
+
+export const compareJobQuotations = (jobId) =>
+  apiFetch(`/vendors/jobs/${jobId}/compare`);
+
+export const createQuotation = (payload) =>
+  apiFetch('/vendors/quotations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const uploadQuotationDocument = (id, file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiFetch(`/vendors/quotations/${id}/document`, {
+    method: 'POST',
+    body: formData,
+  });
+};
+
+export const awardQuotation = (id, payload) =>
+  apiFetch(`/vendors/quotations/${id}/award`, {
+    method: 'POST',
+    body: JSON.stringify(payload || {}),
+  });
+
+export const getVendorInvoices = (buildingId, vendorId) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (vendorId) query.set('vendorId', String(vendorId));
+  return apiFetch(`/vendors/invoices?${query.toString()}`);
+};
+
+export const createVendorInvoice = (payload) =>
+  apiFetch('/vendors/invoices', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateVendorInvoice = (id, payload) =>
+  apiFetch(`/vendors/invoices/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const uploadInvoiceDocument = (id, file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiFetch(`/vendors/invoices/${id}/invoice-document`, {
+    method: 'POST',
+    body: formData,
+  });
+};
+
+export const uploadInvoiceReceipt = (id, file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiFetch(`/vendors/invoices/${id}/receipt-document`, {
+    method: 'POST',
+    body: formData,
+  });
+};
+
+export const getWarrantyRecords = (buildingId, vendorId) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  const query = new URLSearchParams({ buildingId: String(buildingId) });
+  if (vendorId) query.set('vendorId', String(vendorId));
+  return apiFetch(`/vendors/warranties?${query.toString()}`);
+};
+
+export const createWarrantyRecord = (payload) =>
+  apiFetch('/vendors/warranties', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateWarrantyRecord = (id, payload) =>
+  apiFetch(`/vendors/warranties/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const uploadWarrantyDocument = (id, file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiFetch(`/vendors/warranties/${id}/document`, {
+    method: 'POST',
+    body: formData,
+  });
+};
+
+export const fetchVendorAttachment = (attachmentId, inline = false, fallbackFilename = 'document') =>
+  apiDownload(`/vendors/attachments/${attachmentId}/file?inline=${inline}`, fallbackFilename);
