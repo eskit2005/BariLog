@@ -8,7 +8,7 @@
 
 This file guides the visual identity, component styling, and future interface patterns. [README.md](README.md) documents setup/current behavior; [FEATURES.md](FEATURES.md) defines product requirements and gaps.
 
-**Source review: 2026-11-18.** The logo, palette, font families, desktop shell, apartment matrix/list toggle, unit drawer, and document UI are implemented. The reference rules below guide new work; individual components do not yet use identical sizes and spacing. Future layout patterns are explicitly labeled **Planned**. This is a source comparison, not a browser or accessibility audit.
+**Source review: 2026-12-19.** The logo, palette, font families, desktop shell, apartment matrix/list toggle, unit drawer, tenancy records, directory, file repository, finance and expense views, transparency dashboard, guest passes, parcel register, and the two out-of-scope community modules are implemented. The reference rules below guide new work; individual components do not yet use identical sizes and spacing. Future layout patterns are explicitly labeled **Planned**. This is a source comparison, not a browser or accessibility audit.
 
 | Area | Current source |
 | :--- | :--- |
@@ -18,9 +18,16 @@ This file guides the visual identity, component styling, and future interface pa
 | Desktop shell | `Client/src/components/layout/` |
 | Elevation/list views | `Client/src/pages/ApartmentRegistry/ApartmentRegistry.jsx` |
 | Unit details and history | `Client/src/components/apartment/UnitSlideOver.jsx` |
-| Rules, notices, complaints, agreements | `Client/src/pages/DocumentRepository/DocumentRepository.jsx` |
+| Resident profiles and tenancy agreements | `Client/src/pages/ResidentManagement/ResidentManagementView.jsx` |
 | Resident directory & emergency contacts | `Client/src/pages/ResidentDirectory/ResidentDirectory.jsx` |
+| File repository (upload, search, preview, archive) | `Client/src/pages/DocumentRepository/DocumentRepositoryView.jsx` |
+| Service charges, payments, receipts | `Client/src/pages/ServiceCharges/ServiceCharges.jsx` |
+| Expense & budget tracking | `Client/src/pages/ExpenseTracking/ExpenseTrackingView.jsx` |
 | Financial transparency dashboard | `Client/src/pages/FinancialTransparency/FinancialTransparency.jsx` |
+| Guest Ashbe visitor passes | `Client/src/pages/GuestAshbe/GuestAshbe.jsx` |
+| Parcel register (logging, pickup codes, collection) | `Client/src/pages/ParcelRegister/ParcelRegister.jsx` |
+| Community Marketplace (out of scope) | `Client/src/pages/CommunityMarketplace/CommunityMarketplaceView.jsx` |
+| CommuteMate (out of scope) | `Client/src/pages/CommuteMate/CommuteMateView.jsx` |
 
 ---
 
@@ -107,7 +114,7 @@ Designed around a cool light canvas (`#F8FAFC`), white surfaces, deep slate text
 
 ### Semantic Status Tokens (Fintech & Telemetry)
 
-The colors are implemented in `index.css`. Billing, SLA, visitor, and emergency examples below are intended future uses; they do not indicate implemented modules.
+The colors are implemented in `index.css`. Billing, visitor, and parcel states are in active use; SLA and inbound-complaint examples below remain intended future uses and do not indicate implemented modules.
 
 | State | Text / Icon | Background Tint | Border | Use Cases |
 | :--- | :--- | :--- | :--- | :--- |
@@ -138,9 +145,9 @@ Current components vary: for example, Documents uses a `22px`/`700` title and `1
 
 ## 5. Layout Architecture & Role-Adaptive Navigation
 
-**Current:** A fixed `240px` left rail, top contextual header with building selector, and content canvas. `AppLayout` offsets the content by `240px`; the shell does not currently collapse into mobile bottom navigation. The sidebar uses the same items for every role; page controls and document tabs vary by role.
+**Current:** A fixed `240px` left rail, top contextual header with building selector, and content canvas. `AppLayout` offsets the content by `240px`; the shell does not currently collapse into mobile bottom navigation. The sidebar is role-filtered (`Sidebar.jsx`) rather than shared verbatim: manager/admin entries such as Residency & Tenancy and Expense & Budget only appear for those roles, and only Maintenance & SLA and Audit & Analytics still carry “Soon” badges (their routes do not exist).
 
-Implemented routes: Overview (`/`), Apartment Registry (`/apartments`), Resident Directory (`/directory`), and Documents (`/documents`). Finance, Maintenance & SLA, Gate & Visitors, and Audit & Analytics sidebar links carry “Soon” badges; their routes fall back to Overview. Overview acts as a central module launcher with active cards for Apartment Registry, Resident Directory, and Documents & Repository.
+Implemented routes: Overview (`/`), Apartment Registry (`/apartments`), Residency & Tenancy (`/residents`, manager/admin), Resident Directory (`/directory`), Document Repository (`/documents`), Finance & Ledger (`/finance`), Expense & Budget (`/expenses`, manager/admin), Financial Transparency (`/transparency`), Guest Ashbe (`/guests`), Parcel Register (`/parcels`), Community Marketplace (`/marketplace`), and CommuteMate (`/commutemate`). Overview acts as a central module launcher with active cards for the built modules.
 
 **Planned:** A Bottom Action Bar for mobile field users, the role-specific navigation groups below, a staff job queue, and a security kiosk.
 
@@ -164,28 +171,25 @@ Implemented routes: Overview (`/`), Apartment Registry (`/apartments`), Resident
 
 ## 6. Signature UI Patterns Across the 20 Features
 
-### Pattern A: The Interactive Building Matrix (Implemented for Feature 01; extensions planned for 02/04)
+### Pattern A: The Interactive Building Matrix (Implemented for Feature 01)
 
 * **Visual:** Toggle between **List View** and **Floor-Plan Elevation Grid**.
 * **Current:** Floors stack from highest to lowest, with unit tiles, occupancy colors (Green = Owner, Blue = Rented, Red = Vacant), sqft/BHK specifications, and a `YOU` marker for linked units. Search, occupancy filters, and the list/elevation toggle are implemented. Clicking a unit opens a right-hand drawer with specifications, owner/occupant contact information, and occupancy history. Manager/admin actions include occupancy changes and deletion of vacant units.
-* **Planned extensions:** Full resident profiles, tenancy dates/contracts, opt-in contact visibility, and dedicated emergency contact fields. Existing contact details are not an emergency directory.
+* **Now implemented elsewhere:** Full resident profiles and tenancy dates/contracts live on `/residents`, and opt-in contact visibility plus dedicated emergency contacts live on `/directory`. The apartment drawer itself stays registry-focused.
 
-### Pattern B: Structured Document Workspace (Implemented; Feature 03 partial)
+### Pattern B: File Repository Workspace (Implemented for Feature 03)
 
-* Shared page header with role badge, horizontal tabs, bordered cards/tables, and form modals.
-* Rules and Notices tabs are visible to all roles. Complaints and Maintenance Agreements tabs are shown to residents/managers/admins. Creation, resolution, and acknowledgement controls follow role permissions.
-* A warning-tinted banner lists expiry reminders. Colored pills distinguish `OPEN`/`RESOLVED` complaints and `PENDING`/`NOTED` agreements.
-* Per-user tab badges and `NEW` tags use browser localStorage. They are local activity cues, not shared read receipts or delivered notifications.
-* Complaints and maintenance agreements are strictly building-scoped and manager-isolated: managers only see complaints and agreements for residents living within their assigned buildings, and resolving complaints across buildings is rejected with `403 Forbidden`.
-* Maintenance agreements follow a two-tier model:
-  - **Building-Level Contracts (Elevators, Generator, Fire Safety):** Created by managers/admins, set immediately to `NOTED`, and visible to all owners and residents for full financial transparency and SLA auditability.
-  - **Flat-Level Contracts (In-unit repairs, AC servicing):** Submitted by residents/owners as `PENDING`, then reviewed and marked `NOTED` by managers so building security is aware of external vendors on-premise.
-* This workspace edits structured text/date records. File previews, uploads/downloads, and configurable document permission tiers are planned.
+* Shared page header with a role badge, category filter, search field, and an upload action restricted to managers/admins.
+* Documents render as bordered rows/cards with category, title, description, access level (`PUBLIC` or `MANAGER_ONLY`), size, uploader, and expiry date; inline preview and download call `GET /api/documents/{id}/file`.
+* A warning-tinted banner above the list shows documents that are expired or expire within 30 days; it is visible to managers/admins only (`GET /api/documents/expiring`).
+* Archive/restore keeps withdrawn documents in the database without deleting them; archived items are hidden unless explicitly requested.
+* Files live in `document_files` as BLOBs while metadata stays in `documents`, so list payloads never carry file bytes.
+* Because `V14` dropped the old rules/notices/complaints/agreements tables, this page has no tabs, no complaint lifecycle, and no read receipts. Versioning, a third access tier, and background renewal delivery are planned.
 
-### Pattern C: Resident Directory & Emergency Contact Phonebook (Implemented for Feature 03/04)
+### Pattern C: Resident Directory & Emergency Contact Phonebook (Implemented for Feature 04)
 
 * Building-scoped community phonebook with resident search, unit/floor grouping, and live occupancy status indicators.
-* Three-tier independent privacy controls: explicit separate checkboxes for phone visibility, email visibility, and emergency contact visibility (`sharePhone`, `shareEmail`, `shareEmergencyDetails`), defaulted to hidden for peer residents, managed directly via the Contact Privacy card (`/api/directory/me/preferences` and `/api/directory/privacy`).
+* Three-tier independent privacy controls: explicit separate checkboxes for phone visibility, email visibility, and emergency contact visibility (`sharePhone`, `shareEmail`, `shareEmergencyContacts`), defaulted to hidden for peer residents, managed directly via the Contact Privacy card (`GET|PUT|PATCH /api/directory/me/preferences`).
 * Authorized emergency contacts drawer with quick-action `tel:` links for next-of-kin, blood group, and physician contacts.
 * Role-specific permissions: Building managers and assigned security personnel maintain emergency records and access contact details regardless of peer consent. Cross-building isolation prevents managers or security staff from accessing rosters in buildings they are not assigned to.
 

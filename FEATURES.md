@@ -6,11 +6,11 @@ BariLog is an all-in-one smart residential building management platform designed
 
 This file defines the intended 20-feature product scope. [README.md](README.md) covers setup, current module behavior, and API usage; [DESIGN.md](DESIGN.md) covers the interface rules.
 
-**Source review: 2026-11-18.** “Implemented” means code exists for the listed scope; it does not certify runtime behavior or production readiness. “Partial” means a subset exists. “Planned” means the full feature has no dedicated implementation in this checkout. The role responsibilities and feature bullets below describe target requirements unless explicitly marked **Current**.
+**Source review: 2026-12-19.** “Implemented” means code exists for the listed scope; it does not certify runtime behavior or production readiness. “Partial” means a subset exists. “Planned” means the full feature has no dedicated implementation in this checkout. The role responsibilities and feature bullets below describe target requirements unless explicitly marked **Current**.
 
-Current foundations include registration/login, JWT access tokens, refresh cookies, role checks, and user APIs. Application pages are Overview (`/` or `/overview`), Apartment Registry (`/apartments`), Resident Directory (`/directory`), and Documents (`/documents`), plus login/register. Other sidebar modules are placeholders. Updates appear after fetches or actions; no live push transport is implemented.
+Current foundations include registration/login, JWT access tokens, refresh cookies, role checks, and user APIs. Active application pages are Overview (`/`), Apartment Registry (`/apartments`), Residency & Tenancy (`/residents`, manager/admin), Resident Directory (`/directory`), Document Repository (`/documents`), Finance & Ledger (`/finance`), Expense & Budget (`/expenses`, manager/admin), Financial Transparency (`/transparency`), Guest Ashbe (`/guests`), Parcel Register (`/parcels`), Community Marketplace (`/marketplace`), and CommuteMate (`/commutemate`). Only Maintenance & SLA and Audit & Analytics are sidebar placeholders. Updates appear after fetches or actions; no live push transport is implemented.
 
-Document complaints and maintenance agreements are strictly scoped to the manager's assigned buildings (`isResidentInManagedBuilding`), and resolving complaints or acknowledging agreements for another manager's building is blocked with `403 Forbidden`. Building-level maintenance contracts (elevators, generators, fire safety) are transparently accessible by building owners and residents. Building managers and administrators are strictly decoupled from apartment tenancy. Feature 04 provides consent-aware contact responses, contact privacy preferences, and assigned-security building scope.
+Schema migrations `V1`–`V21` are applied by Flyway at startup; `V14` removed the original rules/notices/complaints/agreements tables when Feature 03 was rebuilt as a file repository (`V15`), so complaints, notices, and maintenance agreements no longer exist as records anywhere in the backend. Building managers and administrators are strictly decoupled from apartment tenancy. Feature 04 provides consent-aware contact responses, contact privacy preferences, and assigned-security building scope.
 
 ---
 
@@ -60,19 +60,19 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * History log of occupancy changes per unit.
 
 * **02. Resident and Tenancy Management** `[Assigned: Bryan]` `[Implemented]`
-  * **Current:** User profiles and apartment-to-owner/resident links exist. Family records, identity document storage, lease lifecycle, and move-in/out workflows remain planned.
+  * **Current:** `/residents` (manager/admin) drives resident profiles (`/api/residents`: create, list, read, update) and tenancy agreements (`/api/tenancies`: create, list, read, update, `PATCH /{id}/inspections`, `POST /{id}/terminate`) over `V6__residency_tenancy_schema.sql`. Agreements snapshot the unit number, classify the occupant as `OWNER` or `TENANT`, and carry `ACTIVE`/terminated status, commencement and expiry dates, monthly rent, security deposit, rental terms, separate move-in and move-out inspection date/status/notes, termination reason, and archival metadata, so landlord and tenant records stay separate from the apartment registry's occupancy fields. Family member records, identity-document storage, and generated clearance certificates remain planned.
   * Resident profiles, family/occupant details, identity verification documents.
   * Tenancy contracts, lease agreements, start/end dates, move-in and move-out checklists and clearance certificates.
   * Dynamic apartment-to-resident assignments.
 
 * **03. Digital Document Repository** `[Assigned: Alid]` `[Implemented]`
-  * **Current:** The `/documents` page and `/api/documents` API manage structured building rules, notices, complaints, and maintenance agreement records. V3 creates these tables and seeds 10 rules. Managers/admins create rules and notices, resolve complaints, and acknowledge agreements; residents submit complaints/agreements and see their own plus management agreements. Complaints and maintenance agreements are strictly building-scoped: managers can only view and resolve complaints or agreements for residents in their managed buildings (`isResidentInManagedBuilding`). Building-level maintenance contracts (elevators, generators, fire safety) are marked `NOTED` and visible to all owners/tenants for transparency; flat-level contracts start `PENDING` until acknowledged by a manager. Non-managers read active notices. On-demand expiry reminders exist for notices and agreements. File upload/download, general document types, and background delivery of alerts remain planned.
+  * **Current:** A real file repository rebuilt from scratch in `V14`/`V15` (`documents`, `document_files`, `document_categories`). Managers/admins upload real files (`POST /api/documents`, multipart) into a building with a title, description, one of 7 seeded categories (Building Bylaws, Lease Agreements, Vendor Contracts, Public Notices, Insurance Certificates, Licenses & Safety Certificates, Meeting Minutes), an `accessLevel` of `PUBLIC` (building residents and managers) or `MANAGER_ONLY`, and an optional expiry date. The `/documents` page lists documents with category filtering and search, previews or downloads the stored bytes inline (`GET /api/documents/{id}/file?inline=`), edits metadata, and archives/restores records. File bytes live in `document_files` as a SQLite BLOB so document lists stay light. Expiry monitoring is manager-facing: `GET /api/documents/expiring?buildingId=&days=30` feeds a renewal banner on the page. Access tiers beyond the two levels, roles such as resident-only, versioning, and background renewal alerts remain planned.
   * Centralized digital storage for building bylaws, deed/title deeds, tenancy contracts, fire certificates, vendor contracts, and meeting minutes.
   * Granular role-based view/download permissions (public, resident-only, committee-only).
   * Document expiration tracking and alert reminders (e.g., lift license renewal, fire inspection expiry).
 
 * **04. Resident Directory and Emergency Contacts** `[Assigned: Ilham]` `[Implemented]`
-  * **Current:** `/directory` provides a building-scoped resident phonebook, separate default-off phone/email/emergency sharing preferences (managed via `/api/directory/me/preferences` and `/api/directory/privacy`), and optional blood group, next-of-kin and physician records. Managers/admins maintain emergency profiles; assigned security and building managers retain emergency access regardless of peer consent. Security assignment/revocation and admin manager association are included. Existing apartment/user responses respect contact privacy. Multi-building isolation ensures managers only see directories for their assigned buildings. Backend and transport tests and a client build cover this implementation.
+  * **Current:** `/directory` provides a building-scoped resident phonebook, separate default-off phone/email/emergency sharing preferences (managed via `GET|PUT|PATCH /api/directory/me/preferences`), and optional blood group, next-of-kin and physician records. Managers/admins maintain emergency profiles; assigned security and building managers retain emergency access regardless of peer consent. Security assignment/revocation and admin manager association are included. Existing apartment/user responses respect contact privacy. Multi-building isolation ensures managers only see directories for their assigned buildings. Backend and transport tests and a client build cover this implementation.
   * Controlled, privacy-conscious resident phonebook (opt-in phone/email visibility).
   * Emergency contacts register (blood group, emergency next-of-kin, physician).
   * One-click emergency contact access for building managers and security personnel.
@@ -87,16 +87,14 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Automated batch generation on the 1st of every month using scheduled background tasks.
   * Late fee penalties and early payment discount rules.
 
-* **06. Bill Payment and Receipt Management** `[Implemented]`
+* **06. Bill Payment and Receipt Management** `[Assigned: Farhan]` `[Implemented]`
   * **Current:** Integrated into `/finance` (`ServiceCharges.jsx`), `/api/service-charges/{id}/pay-online`, `/api/service-charges/{id}/manual-payment`, `/api/service-charges/{id}/record-payment`, `/api/payments/pending`, `/api/payments/{id}/verify`, `/api/payments/{id}/slip`, and `/api/payments/{id}/receipt/pdf` (`V9__bill_payments_and_receipts.sql`). Residents view monthly dues with deterministic `INV-YYYYMM-######` invoice numbers and itemized breakdowns, pay via online gateway simulation (Card/SSLCommerz, bKash, Nagad sandbox), or upload manual payment slips (PNG/JPG/WEBP/PDF) for manager verification. Managers/admins verify or reject pending slips (or record offline payments) with cross-building isolation via `DirectoryAccessService`. Verified payments generate unique `RCP-YYYYMM-######` receipt numbers, downloadable PDF receipts, and update `ServiceCharge.status` to `PAID`, automatically updating Feature 08 financial transparency metrics. Tenant and owner billing are separated per payer: a tenant sees and pays only their flat's tenant bill, and the owner sees and pays only their own flat's owner bill (from rules flagged "charge flat owner") — owners are never billed for flats they rent out. One active payment per bill (pending slip or verified payment) is enforced by a partial unique index (`V12__one_active_payment_per_charge.sql`), so a bill can never be paid twice. Payment, slip, and receipt access are restricted to the bill's payer, with managers retaining verification access.
   * Digital ledger of monthly dues, breakdown of costs (water, generator, security, elevator maintenance, sinking fund).
   * Online payment simulation/gateway integration, manual payment slip uploads, manager verification.
   * Automated receipt generation (PDF) with unique invoice numbers and payment tracking.
 
-* **07. Expense and Budget Tracking** `[Planned]`
-  * Categorized expenditure tracking (cleaning, security staff payroll, diesel for generator, lift repairs, gardening).
-  * Monthly and annual budget setting per category with variance analysis (actual vs. budgeted).
-  * Expense approval workflows with attached receipts, vendor bills, and vouchers.
+* **07. Expense and Budget Tracking** `[Assigned: Bryan]` `[Implemented]`
+  * **Current:** `/expenses` (manager/admin) and `/api/expenses` over `V13__expense_and_budget_tracking.sql`. Building-scoped budget categories can be created, edited, deactivated/reactivated, or deleted (`/categories`), budgets are allocated per period (`/allocations`, `MONTHLY` or `ANNUAL` with year/month and amount), and expenses record date, description, amount, category, vendor name and contact, and voucher number/date (`GET|POST /expenses`, `PUT /expenses/{id}`). `GET /expenses/overview?buildingId=&period=&year=&month=` returns the budget-versus-actual variance view the page renders. Receipt/attachment uploads and a formal approval workflow remain planned; expenses are recorded by managers directly.
 
 * **08. Financial Transparency Dashboard** `[Assigned: Ibrahim]` `[Implemented]`
   * **Current:** `/transparency` and `/api/finance/transparency` provide a building-scoped, read-only financial portal for residents (and management controls for managers/admins). Displays approved monthly and annual income vs. expenditure summaries (integrating paid service charges from Feature 05 and approved ledger entries), sinking fund and general reserve balances, anonymized aggregate outstanding dues (plus the resident's own pending dues), 6-month/12-month comparison charts, category breakdowns, and downloadable PDF and Excel-compatible CSV statements. Cross-building isolation is enforced via `DirectoryAccessService`.
@@ -109,8 +107,8 @@ Document complaints and maintenance agreements are strictly scoped to the manage
 
 ### C. Maintenance and Shared Resources (Features 9–13)
 
-* **09. Maintenance Complaint and Ticketing System** `[Partial]`
-  * **Current:** Residents file text complaints in the Documents module. Managers view complaints only from residents in their managed buildings and resolve them with a note; resolving complaints in other managers' buildings is strictly forbidden (`403 Forbidden`). Only `OPEN` and `RESOLVED` exist; photos, location fields, priority, assignments, SLA tracking, and the remaining lifecycle states are planned.
+* **09. Maintenance Complaint and Ticketing System** `[Assigned: Ilham]` `[Implemented]`
+  * **Current:** `/maintenance` and `/api/maintenance/tickets` over `V22__maintenance_tickets.sql`. Residents raise a ticket for their own flat or a common area of their building (building plus location detail required for common areas) with a category (`PLUMBING`, `ELECTRICAL`, `ELEVATOR`, `MASONRY`, `PESTS`, `OTHER`), a priority (`LOW`, `MEDIUM`, `HIGH`, `EMERGENCY`), a description, and up to 6 photos (PNG/JPG/WEBP, 5 MB each) stored as BLOBs in `maintenance_ticket_photo_data`. Status follows `OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED -> REOPENED`; managers/admins see tickets for their buildings and assign active `STAFF` accounts, staff see only tickets assigned to them and can start work and mark resolved, and the raising resident can close a resolved ticket and reopen a resolved or closed one. Managers/admins can delete a closed ticket together with its photos and history. Residents see only their own tickets, and cross-building isolation reuses `DirectoryAccessService`. Notes on status changes, reopen count, and timestamps are recorded.
   * Resident-facing ticket creation for personal flat or common areas (plumbing, electrical, elevator, masonry, pests).
   * Photo attachments, location tagging (flat vs. 3rd-floor corridor), priority tags (Low, Medium, High, Emergency).
   * Ticket status lifecycle: Open -> Assigned -> In Progress -> Resolved -> Closed -> Reopened.
@@ -125,12 +123,13 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Checklists, service vendor logs, and historical maintenance track record.
 
 * **12. Repair Vendor and Quotation Management** `[Planned]`
-  * **Current:** The Documents module stores vendor name, service type, dates, and descriptions on maintenance agreements. Contracts are split into Building-Level (managed infrastructure like lifts, generators; visible to all residents/owners) and Flat-Level (private in-unit contractor jobs submitted by residents, acknowledged by managers). A vendor directory, quotations, ratings, attachments, and completion sign-offs remain planned.
+  * **Current:** Only vendor name and contact are captured as free-text fields on expenses (Feature 07); there is no vendor or quotation module.
   * Vendor database (electricians, plumbers, lift manufacturers, painters) with rating and contact history.
   * Multi-quotation submission and comparison workflow for major repair projects.
   * Storage of vendor contracts, warranty certificates, and work completion sign-offs.
 
-* **13. Shared Facility Booking** `[Planned]`
+* **13. Shared Facility Booking** `[Assigned: Ilham]` `[Planned]`
+  * **Current:** Claimed by Ilham on 2026-12-19; implementation has not started.
   * Reservation engine for shared resources: rooftop garden, community hall, BBQ patio, guest parking slots.
   * Slot availability calendar, capacity caps, booking rules (e.g., max 1 weekend booking per month), and cleaning fee charges.
   * Instant or manager-approved booking workflow preventing double bookings.
@@ -140,23 +139,24 @@ Document complaints and maintenance agreements are strictly scoped to the manage
 ### D. Security and Community Coordination (Features 14–17)
 
 * **14. Visitor Pre-Approval and Entry Logs** `[Assigned: Alid]` `[Implemented]`
-  * Resident pre-authorization of guests/cabs/services with a digital pass / 4-digit OTP / QR code.
+  * **Current:** `/guests` (Guest Ashbe) and `/api/guest-passes` over `V7__guest_passes_schema.sql`. A resident requests a pass for an expected visitor; a manager or admin approves or denies it (`PATCH /{id}/decision`), the resident can cancel (`PATCH /{id}/cancel`), and security for the assigned building enters the 3-digit gate code to verify and check the guest in (`POST /verify`). Only the requesting resident sees the code — managers and security never do. Route access is role-gated in the sidebar for residents, managers, admins, and security, with an unread pass-count badge. QR codes, photo capture, departure logging, and push/SMS notification remain planned.
+  * Resident pre-authorization of guests/cabs/services with a digital pass code / OTP / QR code.
   * Gatekeeper/Security tablet UI to record walk-in visitors, take photos, capture purpose, verify approval, and log departure time.
   * Real-time entry notification push/SMS to the respective resident.
 
-* **15. Parcel and Delivery Register** `[Implemented]`
+* **15. Parcel and Delivery Register** `[Assigned: Farhan]` `[Implemented]`
   * **Current:** `/parcels` and `/api/parcels` (`ParcelController`, `ParcelService`, `V21__parcels.sql`) let security staff assigned to a building log a parcel for a flat with a current resident (courier/sender and optional description). Each parcel gets a 4-digit pickup code that only the flat's resident sees on their own list; security and managers never see codes, and a vacant flat cannot receive a parcel. When the resident collects it, security enters the code the resident gives; a match marks the parcel `COLLECTED` with who handed it over and when, and the same code cannot be used again. Residents see only their own parcels; managers/admins have a read-only view of parcels in their buildings; codes are unique among waiting parcels in a building. Cross-building isolation reuses `BuildingSecurityAssignment` and `DirectoryAccessService`. SMS/email/push notifications and photo or signature proof remain planned.
   * Security checkpoint logs parcels from couriers (Amazon, courier services, food delivery).
   * Automated notification to resident with locker/security desk reference code.
   * Digital signature or OTP verification when resident collects their parcel.
 
-* **16. Notices, Polls, and Community Decisions** `[Partial]`
-  * **Current:** Managers/admins publish and delete categorized notices with optional expiry. Categories currently are `GENERAL`, `URGENT`, `MAINTENANCE`, and `EVENT`. Polls, server-side read receipts, AGM minutes storage, and binding resolutions remain planned. Browser-local “new” markers are not read receipts.
+* **16. Notices, Polls, and Community Decisions** `[Assigned: Ilham]` `[Planned]`
+  * **Current:** Claimed by Ilham on 2026-12-19; implementation has not started. None. The notices module and its `GENERAL`/`URGENT`/`MAINTENANCE`/`EVENT` categories were removed in `V14`; only a “Public Notices” *document category* remains, which stores uploaded files rather than a publishable notice feed. Polls, read receipts, AGM minutes, and binding resolutions remain planned.
   * Digital noticeboard with category tags (Urgent, General, AGM, Social) and read-receipt confirmations.
   * Democratic polling module for community decisions (e.g., painting color choice, festival budget approval).
   * Official archiving of Annual General Meeting (AGM) minutes and binding resolutions.
 
-* **17. Incident and Emergency Reporting** `[Partial]`
+* **17. Incident and Emergency Reporting** `[Assigned: Farhan]` `[Partial]`
   * **Current:** `/incidents` and `/api/incidents` (`IncidentController`, `IncidentService`, `V22__incidents.sql`) let residents (own building), security (assigned buildings) and managers/admins (managed buildings) report an incident with a type (`WATER_LEAKAGE`, `POWER_FAILURE`, `SECURITY_CONCERN`, `OTHER`), a short note and an optional flat. Managers/admins see all incidents of their buildings, newest first. A resident sees only incidents for flats where they are the tenant (current resident) or the owner, so residents of different flats do not see each other's incidents. Incidents with no flat (whole building / common area) are visible to managers/admins and assigned security, not to residents. Security personnel see all incidents of their assigned buildings. Only a manager/admin of that building can mark an incident `RESOLVED` with an optional note. Cross-building isolation reuses `DirectoryAccessService`. No alerts are sent by this feature: `IncidentService` publishes `IncidentReportedEvent` and `IncidentResolvedEvent` (package `com.barilog.events`) after saving, so Feature 18 (Smart Notifications) can add a listener to notify the responsible people without changing Feature 17. Photo attachments, panic/SOS button and investigation logs remain planned.
   * Panic/SOS or urgent incident report trigger (fire alarm, lift stuck, severe pipe burst, trespasser).
   * Instant multi-channel broadcast (Push/SMS/Email/In-app) to security, managers, and affected residents (hook ready via the two events; delivery belongs to Feature 18).
@@ -167,7 +167,7 @@ Document complaints and maintenance agreements are strictly scoped to the manage
 ### E. Intelligence, Reporting, and Accountability (Features 18–20)
 
 * **18. Smart Notifications and Reminders** `[Partial]`
-  * **Current:** The Documents page fetches expiry reminders (default 30 days) and displays a banner and browser-local new-item markers. There is no background notification dispatcher, email/SMS/push delivery, central notification inbox, or preference center.
+  * **Current:** The Documents page fetches expiring-document reminders for managers (`GET /api/documents/expiring`, default 30 days) and renders a renewal banner; the Guest Ashbe, Marketplace, and CommuteMate sidebar entries show unread-count badges from fetch polling. There is no background notification dispatcher, email/SMS/push delivery, central notification inbox, or preference center.
   * Central notification dispatcher: email, in-app bell notification, and SMS.
   * Configurable triggers: bill generation, due date approaching, overdue payment, visitor arrival, parcel received, ticket status change, AGM notice.
   * User-level notification preference center (opt-in / mute non-critical alerts).
@@ -182,3 +182,12 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Immutable event logging: captures who modified bills, who changed complaint status, who authorized expenses, and timestamps.
   * Formal dispute filing mechanism for residents (disputing a service charge or dissatisfaction with a closed maintenance ticket).
   * Manager adjudication portal with dispute resolution notes and audit history.
+
+---
+
+## Out-of-Scope Modules in the Build
+
+These two modules ship in the product but are **not** part of the 20 core feature areas above, so they are excluded from the roadmap counts and should not be presented as SRS coverage.
+
+* **Community Marketplace** `[Assigned: Alid]` `[Implemented]` — `/marketplace` and `/api/marketplace` over `V16`/`V17`. Residents create service and tutoring listings with categories and class levels, other residents apply, the poster selects an applicant, and listings can be booked, hidden, restored, or closed. Tutor listings store university/class metadata.
+* **CommuteMate** `[Assigned: Alid]` `[Implemented]` — `/commutemate` and `/api/commutemate` over `V18`–`V20`. Residents publish rides (route, time, seats), others book or cancel seats, and the driver starts, ends, and completes the ride; bookings track confirmation state and my-activity views list both sides.

@@ -6,13 +6,13 @@
 [![Vite](https://img.shields.io/badge/Vite-6-purple.svg?logo=vite)](https://vitejs.dev/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57.svg?logo=sqlite)](https://www.sqlite.org/)
 [![Flyway](https://img.shields.io/badge/Flyway-managed-red.svg?logo=flyway)](https://flywaydb.org/)
-[![License](https://img.shields.io/badge/License-Academic%20Project-lightgrey.svg)]()
+[![License](https://img.shields.io/badge/License-Academic%20Project-lightgrey.svg)](<>)
 
 > **BariLog** aims to be a centralized web platform for medium-to-large residential apartment buildings (typically 50–100+ units). It eliminates fragmented communication (WhatsApp groups, ad-hoc spreadsheets, paper gate registers) and provides an integrated, transparent, role-based platform for residents, committee managers, technicians, and security staff.
 
 **Documentation roles:** This README covers setup, current behavior, and API usage. [FEATURES.md](FEATURES.md) defines the full product scope and implementation gaps. [DESIGN.md](DESIGN.md) defines visual rules and labels future interface patterns.
 
-**Status checked against source: 2026-12-04.** Features **01–05, 08, and 14** are implemented across the Spring Boot backend, Flyway-managed SQLite schema (`V1–V8`), and React frontend. Other modules remain planned for upcoming releases.
+**Status checked against source: 2026-12-19.** All eight apartment, resident, and finance features (**01–08**) plus visitor management (**14**) and the parcel register (**15**) are implemented across the Spring Boot backend, Flyway-managed SQLite schema (`V1`–`V21`), and React frontend. Two out-of-scope modules (Community Marketplace, CommuteMate) also ship. Maintenance, facilities, notices/polls, incidents, notifications, analytics, and audit remain planned or partial.
 
 ---
 
@@ -22,7 +22,7 @@
 2. [User Roles & Access Levels](#user-roles--access-levels)
 3. [Architecture & Tech Stack](#architecture--tech-stack)
 4. [Repository Structure](#repository-structure)
-5. [Implemented Modules (Features 01–06, 08, 14–15)](#implemented-modules-features-0106-08-1415)
+5. [Implemented Modules (Features 01–08, 14–15)](#implemented-modules-features-0108-1415)
 6. [20-Feature Collaborative Roadmap](#20-feature-collaborative-roadmap)
 7. [Quick Start Guide](#quick-start-guide)
 8. [Quick Usage Walkthrough](#quick-usage-walkthrough)
@@ -34,6 +34,7 @@
 ## Problem Statement & Vision
 
 In typical multi-family buildings with 50–100 flats:
+
 - Residents discuss critical water/lift failures in unstructured WhatsApp groups where issues get buried.
 - Managers track maintenance expenses and service charges in private spreadsheets, creating financial suspicion and disputes.
 - Physical guest logs and parcel deliveries are handwritten in paper books, causing lost deliveries and security risks.
@@ -45,17 +46,17 @@ In typical multi-family buildings with 50–100 flats:
 
 ## User Roles & Access Levels
 
-The backend checks authentication and role permissions; the frontend hides restricted actions. The current sidebar is shared across roles. Broader intended responsibilities are in [FEATURES.md](FEATURES.md).
+The backend checks authentication and role permissions; the frontend hides restricted actions. The sidebar is filtered by role. Broader intended responsibilities are in [FEATURES.md](FEATURES.md).
 
-| Role | System Authority | Current behavior |
-| :--- | :--- | :--- |
-| **Building Manager / Committee** | `ROLE_MANAGER` | Create buildings/floors; create, edit, and delete vacant apartments; change occupancy; create rules; publish/delete notices; resolve complaints for managed buildings; add building maintenance agreements and acknowledge resident agreements. Managers cannot be assigned as apartment residents/tenants. |
-| **Resident / Apartment Tenant** | `ROLE_RESIDENT` | Read registry data, rules, and active notices; submit/view own complaints; submit flat maintenance agreements and view building-wide plus own agreements. |
-| **Maintenance Staff / Vendor** | `ROLE_STAFF` | Authenticated read access to registry, rules, and active notices; dedicated job queue is planned. |
-| **Security Personnel** | `ROLE_SECURITY` | Authenticated read access to assigned building registry, emergency directory, rules, and active notices; gatekeeper portal is planned. |
-| **System Administrator** | `ROLE_ADMIN` | Manager module actions plus user deletion and cross-building manager assignments through the API. |
+| Role                             | System Authority | Current behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| :------------------------------- | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Building Manager / Committee** | `ROLE_MANAGER`   | Create buildings/floors; create, edit, and delete vacant apartments; change occupancy; manage resident and tenancy agreements; configure charge rules and generate monthly bills; verify payment slips and record offline payments; maintain budget categories, allocations, and expenses; upload and archive repository documents; approve or deny guest passes; maintain the resident directory and security assignments. Managers cannot be assigned as apartment residents/tenants. |
+| **Resident / Apartment Tenant**  | `ROLE_RESIDENT`  | Read registry data; view and pay their own tenant/owner bill and download receipts; view transparency reports; browse `PUBLIC` repository documents; manage privacy preferences in the directory; request guest passes; use the marketplace and CommuteMate.                                                                                                                                                                                                                            |
+| **Maintenance Staff / Vendor**   | `ROLE_STAFF`     | Authenticated read access to the building registry; no operational module exists yet, and a dedicated job queue is planned.                                                                                                                                                                                                                                                                                                                                                             |
+| **Security Personnel**           | `ROLE_SECURITY`  | Authenticated read access to assigned buildings, the emergency directory, and guest passes without gate codes; verify a visitor's code to check them in at the gate; log parcels at the gate and mark them collected with the resident's pickup code.                                                                                                                                                                                                                                                                                         |
+| **System Administrator**         | `ROLE_ADMIN`     | Manager module actions plus user deletion and cross-building manager assignments through the API.                                                                                                                                                                                                                                                                                                                                                                                       |
 
-`GET /api/users` is available to managers/admins. Registry reads and modifications enforce strict building authorization: managers only see buildings they manage, and querying another manager's building yields `403 Forbidden`. Document complaints and maintenance agreements are scoped to the manager's assigned buildings (`isResidentInManagedBuilding`); outsider managers cannot view complaints or resolve issues in other managers' buildings (`403 Forbidden`).
+`GET /api/users` is available to managers/admins. Registry reads and modifications enforce strict building authorization: managers only see buildings they manage, and querying another manager's building yields `403 Forbidden`. Repository documents are building-scoped and filtered by `accessLevel` (`PUBLIC` for residents and managers, `MANAGER_ONLY` for managers/admins), and the file endpoint applies the same check. Guest passes are scoped to the resident's building or the security officer's assigned buildings.
 
 ---
 
@@ -78,8 +79,8 @@ flowchart LR
     end
 
     subgraph Database["Relational Store (SQLite file)"]
-        Flyway[Flyway Migrations V1–V8]
-        Tables[(users, buildings, floors, apartments, residency, documents, service_charges, financial_records, guest_passes)]
+        Flyway[Flyway Migrations V1–V21]
+        Tables[(users, buildings, floors, apartments, tenancy_agreements, documents, service_charges, bill_payments, financial_records, expenses, guest_passes, parcels, listings, carpool_rides)]
     end
 
     UI --> Context --> API_Client
@@ -90,15 +91,17 @@ flowchart LR
 ```
 
 ### Backend
+
 - **Framework**: Spring Boot 4.0.4 (Maven Java target: 17)
 - **Security**: Spring Security stateless architecture with JJWT (API/impl 0.12.6; Jackson adapter 0.12.5)
   - Short-lived signed JWT access token transmitted in the `Authorization: Bearer <token>` header.
   - Long-lived HttpOnly refresh token cookie for transparent session renewal.
 - **Database Persistence**: Spring Data JPA / Hibernate ORM with the SQLite JDBC driver; the database is a local `barilog.db` file relative to the backend process working directory (`Server/barilog.db` when started from `Server/`).
-- **Database Migrations**: Flyway Community edition for deterministic, versioned SQL migrations (`V1`–`V8`). Migrations run automatically on startup and create the database file if it is missing.
+- **Database Migrations**: Flyway Community edition for deterministic, versioned SQL migrations (`V1`–`V21`). Migrations run automatically on startup and create the database file if it is missing.
 - **Data Transfer**: MapStruct 1.6.2 and Project Lombok for compile-time boilerplate-free mapping.
 
 ### Frontend
+
 - **Framework**: React 19 (SPA) with Vite 6 (`^6.2.0` in `Client/package.json`).
 - **Routing**: `react-router-dom` v7 with `ProtectedRoute` guards and role-gated action controls.
 - **Design System**: Tailored architectural blueprint interface inspired by [DESIGN.md](DESIGN.md):
@@ -127,18 +130,18 @@ BariLog/
 │       ├── main/
 │       │   ├── java/com/barilog/
 │       │   │   ├── config/           # SecurityConfig, JwtConfig
-│       │   │   ├── controllers/      # AuthController, UserController, BuildingController, ApartmentController, DocumentController
+│       │   │   ├── controllers/      # Auth, User, Building, Apartment, Resident, ResidentDirectory, BuildingSecurityAssignment, Document, ServiceCharge, BillPayment, Expense, FinancialTransparency, GuestPass, Parcel, Marketplace, CommuteMate
 │       │   │   ├── dtos/             # Request & Response DTO records
-│       │   │   ├── entities/         # Users/roles, Building, Floor, Apartment, OccupancyHistory, document records
+│       │   │   ├── entities/         # Users/roles, Building, Floor, Apartment, OccupancyHistory, Resident, ResidentProfile, TenancyAgreement, documents, ServiceCharge, ChargeRule, BillPayment, Expense, Budget*, FinancialRecord, GuestPass, Parcel, MarketplaceListing, CarpoolRide
 │       │   │   ├── exceptions/       # GlobalExceptionHandler, ResourceNotFound, DuplicateResource
 │       │   │   ├── filters/          # JwtAuthenticationFilter
 │       │   │   ├── mappers/          # MapStruct mappers (ApartmentMapper, BuildingMapper, UserMapper)
 │       │   │   ├── repositories/     # Spring Data JPA interfaces
-│       │   │   └── services/         # AuthService, BuildingService, ApartmentService, UserService, DocumentService
+│       │   │   └── services/         # Auth, Building, Apartment, Residency, Directory, Document, ServiceCharge, BillPayment, Expense, FinancialTransparency, GuestPass, Parcel, Marketplace, CommuteMate
 │       │   └── resources/
 │       │       ├── application.yaml  # Spring configuration referencing env variables
-│       │       └── db/migration/     # Flyway SQL schema scripts (V1–V8)
-│       └── test/                     # Unit test suites (ApartmentServiceTest, BuildingServiceTest, AuthUnitTests)
+│       │       └── db/migration/     # Flyway SQL schema scripts (V1–V21)
+│       └── test/                     # Service and API test suites (Apartment, Building, Auth, ServiceCharge, BillPayment, ExpenseBudget, FinancialTransparency, Residency, ResidentDirectory, DirectoryPrivacy, Parcel)
 │
 └── Client/                           # React + Vite Frontend Project
     ├── package.json                  # Dependencies (React 19, react-router-dom, lucide-react)
@@ -154,24 +157,36 @@ BariLog/
         ├── pages/
         │   ├── Auth/                 # Login.jsx, Register.jsx
         │   ├── Overview/             # Overview.jsx (Executive module console)
-        │   ├── ApartmentRegistry/    # ApartmentRegistry.jsx (Elevation matrix & table view)
-        │   └── DocumentRepository/   # Rules, notices, complaints, maintenance agreements
+        │   ├── ApartmentRegistry/    # Elevation matrix & table view
+        │   ├── ResidentManagement/   # Resident profiles & tenancy agreements
+        │   ├── ResidentDirectory/    # Directory, privacy preferences, emergency records
+        │   ├── DocumentRepository/   # File repository: upload, search, preview, archive
+        │   ├── ServiceCharges/       # Charge rules, bill generation, payments, receipts
+        │   ├── ExpenseTracking/      # Budget categories, allocations, expenses, variance
+        │   ├── FinancialTransparency/# Income vs. expenditure, reserves, exports
+        │   ├── GuestAshbe/           # Visitor passes and gate verification
+        │   ├── ParcelRegister/       # Parcel logging, pickup codes, collection
+        │   ├── CommunityMarketplace/ # Out-of-scope module: listings and applications
+        │   └── CommuteMate/          # Out-of-scope module: shared rides
         └── services/                 # api.js (Fetch wrapper with a refresh-and-retry path)
 ```
 
 ---
 
-## Implemented Modules (Features 01–06, 08, 14–15)
+## Implemented Modules (Features 01–08, 14–15)
 
 - **01. Apartment Registry & Occupancy (`/apartments`)**: Building and floor hierarchy, physical unit specs (`sizeSqft`, BHK, meters, parking), interactive elevation matrix & list views, occupancy state machine (`VACANT`, `OWNER_OCCUPIED`, `RENTED`), occupancy audit history, occupied-unit deletion guard, manager/tenancy decoupling, and strict multi-building manager isolation.
-- **02. Resident & Tenancy Management (`/residents`)**: Resident profiles, emergency contacts, tenancy agreements, lease lifecycle, and move-in/move-out inspections.
-- **03. Digital Document Repository (`/documents`)**: Building rules, categorized notices (`GENERAL`, `URGENT`, `MAINTENANCE`, `EVENT`), building-scoped resident complaints (`OPEN` → `RESOLVED`), two-tier maintenance agreements (building-wide `NOTED` contracts vs. flat-level `PENDING` contractor submissions), and expiry reminders.
-- **04. Resident Directory & Emergency Contacts (`/directory`)**: Building-scoped resident phonebook, three-tier opt-in contact privacy preferences (`sharePhone`, `shareEmail`, `shareEmergencyDetails`), emergency medical/next-of-kin register, and building-scoped security guard assignments.
+- **02. Resident & Tenancy Management (`/residents`, manager/admin)**: Resident profiles with owner/tenant classification, tenancy agreements with commencement/expiry dates, rent, deposit, and rental terms, separate move-in and move-out inspections (`PATCH /api/tenancies/{id}/inspections`), termination with reason, and archival. Family records and identity-document storage remain planned.
+- **03. Digital Document Repository (`/documents`)**: Real file repository rebuilt in `V14`/`V15` — multipart upload into 7 seeded categories, `PUBLIC` vs. `MANAGER_ONLY` access levels, inline preview and download of stored bytes, metadata editing, archive/restore, category filtering and search, and a manager-facing expiry/renewal banner (`/api/documents/expiring`). The earlier rules/notices/complaints/agreements tabs no longer exist.
+- **04. Resident Directory & Emergency Contacts (`/directory`)**: Building-scoped resident phonebook, three-tier opt-in contact privacy preferences (`sharePhone`, `shareEmail`, `shareEmergencyContacts`), emergency medical/next-of-kin register, and building-scoped security guard assignments.
 - **05. Automated Monthly Service Charge Generation (`/finance`)**: Configurable building charge rules (`FIXED`, `PER_SQFT`, `SHARED_UTILITY`) with "charge vacant flats", "charge flat tenant" and "charge flat owner" flags, so a rule can bill the tenant, the owner, or both (a tenant pays rent + their utility; the owner pays only their own flat's owner-flagged charges, never for flats they rent out), payer-split monthly bill generation (separate tenant and flat-owner bills), idempotent re-runs, and itemized resident fee breakdowns.
 - **06. Bill Payment & Receipts (`/finance`)**: Tenants and owners each see and pay only the bill addressed to them (`payerType` `RESIDENT` / `OWNER`), with online gateway simulation, manual slip upload and manager verification, offline recording, and PDF receipts. Managers still see and verify every bill for their buildings.
+- **07. Expense & Budget Tracking (`/expenses`, manager/admin)**: Building-scoped budget categories, monthly/annual allocations, expense recording (category, amount, vendor, voucher), and a budget-vs-actual variance overview.
 - **08. Financial Transparency Dashboard (`/transparency`)**: Building-scoped, read-only resident portal displaying approved monthly/annual income vs. expenditure, sinking & reserve fund balances, anonymized aggregate outstanding dues, 6-month/12-month comparison charts, category breakdowns, and downloadable **PDF** and **Excel (CSV)** statements.
-- **14. Guest Ashbe — Visitor Pre-Approval & Gate Verification (`/guests`)**: Resident visitor pre-approval passes with 6-digit gate verification codes, security/manager approval & gate check-in workflow.
+- **14. Guest Ashbe — Visitor Pre-Approval & Gate Verification (`/guests`)**: Resident visitor pre-approval passes with 3-digit gate verification codes, manager/admin approval & denial, resident cancellation, and security code verification with gate check-in.
 - **15. Parcel & Courier Delivery Register (`/parcels`)**: Security logs parcels at the gate for a flat (courier + optional note); the flat's resident sees a 4-digit pickup code, and security enters that code to mark the parcel collected.
+
+**Out-of-scope modules:** **Community Marketplace** (`/marketplace`, `V16`–`V17`) lets residents post listings, apply, and book; **CommuteMate** (`/commutemate`, `V18`–`V20`) lets residents share rides with seat booking and ride lifecycle tracking. Neither belongs to the 20 core feature areas.
 
 ---
 
@@ -179,34 +194,35 @@ BariLog/
 
 Statuses reflect the current codebase (`main`).
 
-| Module | # | Feature Title | Assignee | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **A. Apartment & Resident** | **01** | **Apartment Registry & Occupancy Management** | **Ibrahim** | **Implemented** |
-| | **02** | **Resident and Tenancy Management** | **Bryan** | **Implemented** |
-| | **03** | **Digital Document Repository** | **Alid** | **Implemented** |
-| | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented** |
-| **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | **Farhan** | **Implemented** |
-| | **06** | **Bill Payment & Digital Receipt Management** | — | **Implemented** |
-| | 07 | Expense & Budget Category Tracking | — | Planned |
-| | **08** | **Financial Transparency Dashboard** | **Ibrahim** | **Implemented** |
-| **C. Maintenance & Resources** | 09 | Maintenance Complaint & Ticketing System | — | Partial: OPEN → RESOLVED only |
-| | 10 | Work Assignment & SLA Tracking | — | Planned |
-| | 11 | Preventive Maintenance Scheduler | — | Planned |
-| | 12 | Repair Vendor & Quotation Management | — | Planned |
-| | 13 | Shared Facility Booking (Rooftop, Hall) | — | Planned |
-| **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid** | **Implemented** |
-| | **15** | **Parcel & Courier Delivery Register** | — | **Implemented** |
-| | 16 | Notices, Resident Polls & Decisions | — | Partial: notices only |
-| | 17 | Incident & Emergency Incident Broadcast | — | Partial: reporting + resolve only; alerts via Feature 18 events |
-| **E. Intelligence & Audit** | 18 | Smart Notifications & Multi-channel Reminders | — | Partial: page expiry reminders only |
-| | 19 | Building Performance Analytics | — | Partial: occupancy statistics only |
-| | 20 | Audit Trail & Dispute Resolution | — | Partial: occupancy history only |
+| Module                         | #      | Feature Title                                       | Assignee    | Status                                             |
+| :----------------------------- | :----- | :-------------------------------------------------- | :---------- | :------------------------------------------------- |
+| **A. Apartment & Resident**    | **01** | **Apartment Registry & Occupancy Management**       | **Ibrahim** | **Implemented**                                    |
+|                                | **02** | **Resident and Tenancy Management**                 | **Bryan**   | **Implemented**                                    |
+|                                | **03** | **Digital Document Repository**                     | **Alid**    | **Implemented**                                    |
+|                                | **04** | **Resident Directory & Emergency Contacts**         | **Ilham**   | **Implemented**                                    |
+| **B. Finance & Transparency**  | **05** | **Automated Monthly Service Charge Generation**     | **Farhan**  | **Implemented**                                    |
+|                                | **06** | **Bill Payment & Digital Receipt Management**       | **Farhan**  | **Implemented**                                    |
+|                                | **07** | **Expense & Budget Category Tracking**              | **Bryan**   | **Implemented**                                    |
+|                                | **08** | **Financial Transparency Dashboard**                | **Ibrahim** | **Implemented**                                    |
+| **C. Maintenance & Resources** | 09     | Maintenance Complaint & Ticketing System            | **Ilham**   | **Implemented**                                    |
+|                                | 10     | Work Assignment & SLA Tracking                      | —           | Planned                                            |
+|                                | 11     | Preventive Maintenance Scheduler                    | —           | Planned                                            |
+|                                | 12     | Repair Vendor & Quotation Management                | —           | Planned                                            |
+|                                | 13     | Shared Facility Booking (Rooftop, Hall)             | **Ilham**   | Planned                                            |
+| **D. Security & Community**    | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid**    | **Implemented**                                    |
+|                                | **15** | **Parcel & Courier Delivery Register**              | **Farhan**  | **Implemented**                                    |
+|                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Partial: notices only                              |
+|                                | 17     | Incident & Emergency Incident Broadcast             | **Farhan**  | Partial: reporting + resolve only; alerts via 18   |
+| **E. Intelligence & Audit**    | 18     | Smart Notifications & Multi-channel Reminders       | —           | Partial: page expiry reminders only                |
+|                                | 19     | Building Performance Analytics                      | —           | Partial: occupancy statistics only                 |
+|                                | 20     | Audit Trail & Dispute Resolution                    | —           | Partial: occupancy history only                    |
 
 ---
 
 ## Quick Start Guide
 
 ### Prerequisites
+
 - **Java Development Kit (JDK)**: Version 17 or newer (Maven targets Java 17)
 - **Node.js**: Version 18+ and `npm`
 - **No database server needed.** SQLite is embedded; `Server/barilog.db` is created automatically on first run.
@@ -238,11 +254,11 @@ Statuses reflect the current codebase (`main`).
    ./mvnw spring-boot:run
    ```
 
-When run from `Server/`, Flyway creates `Server/barilog.db`, applies V1–V8, and seeds the 10 standard building rules. The server defaults to `http://localhost:8080`.
+When run from `Server/`, Flyway creates `Server/barilog.db`, applies `V1`–`V21`, and seeds the 7 document categories. The server defaults to `http://localhost:8080`.
 
 ### Reset the local database
 
-For a disposable local database only: stop the backend, back up anything needed, delete the database file used by that process, and start it again. This removes all local accounts and records. Flyway rebuilds V1–V8 and the 10 seed rules. Database files are git-ignored.
+For a disposable local database only: stop the backend, back up anything needed, delete the database file used by that process, and start it again. This removes all local accounts and records. Flyway rebuilds `V1`–`V21` and the seed document categories. Database files are git-ignored.
 
 ---
 
@@ -260,7 +276,7 @@ For a disposable local database only: stop the backend, back up anything needed,
    ```bash
    npm run dev
    ```
-   *The application will be live at `http://localhost:5173`.*
+   _The application will be live at `http://localhost:5173`._
 
 ---
 
@@ -271,10 +287,10 @@ For a disposable local database only: stop the backend, back up anything needed,
 1. Use an existing trusted manager account; public registration creates resident accounts only.
 2. Obtain that account through trusted local/administrator provisioning if none exists.
 3. Sign in on the `/login` screen.
-4. You will be greeted with the **Overview** dashboard on `/overview` (or click **Apartment Registry** on `/apartments`).
+4. You will be greeted with the **Overview** dashboard on `/` (or click **Apartment Registry** on `/apartments`).
 5. Click **"New Building"** → Name: `Green Valley Tower A`, Address: `Road 12, Banani`, Total Floors: `10`.
 6. Click **"Add Floor"** → Floor: `1`, Wing: `Main`.
-7. Click **"+ Register Apartment"** → Unit: `1A`, Gross Area: `1450 sqft`, Layout: `3 BHK`, Owner: `Mr. Rahim`, Status: `VACANT`. *(Note: Managers/admins cannot be selected as residents or tenants).*
+7. Click **"+ Register Apartment"** → Unit: `1A`, Gross Area: `1450 sqft`, Layout: `3 BHK`, Owner: `Mr. Rahim`, Status: `VACANT`. _(Note: Managers/admins cannot be selected as residents or tenants)._
 8. The unit immediately appears in the elevation matrix. Click on unit `1A` to inspect its slide-over specs drawer.
 9. Click **"Change Status"** inside the drawer → Change to `RENTED` or `OWNER_OCCUPIED`, specify effective transition date and reason notes. `RENTED` requires the user ID of an existing resident; register that account first.
 10. The drawer instantly appends a new chronological entry to the **Occupancy Audit Trail**.
@@ -300,6 +316,7 @@ All protected endpoints require the HTTP header:
 Use `GET /api/auth/refresh` with the refresh cookie to renew access, and `GET /api/auth/me` with an access token to retrieve the current profile.
 
 #### Register User
+
 ```bash
 POST /api/users/register
 Content-Type: application/json
@@ -314,6 +331,7 @@ Content-Type: application/json
 ```
 
 #### User Login
+
 ```bash
 POST /api/auth/login
 Content-Type: application/json
@@ -323,19 +341,23 @@ Content-Type: application/json
   "password": "Password123!"
 }
 ```
-*Returns `{"accessToken": "..."}` and sets an HttpOnly `refreshToken` cookie.*
+
+_Returns `{"accessToken": "..."}` and sets an HttpOnly `refreshToken` cookie._
 
 #### Revoke Session / Logout
+
 ```bash
 DELETE /api/auth/logout
 ```
-*Clears the HttpOnly refresh token cookie and revokes the token in the database.*
+
+_Clears the HttpOnly refresh token cookie and revokes the token in the database._
 
 ---
 
 ### 2. Feature 01 Endpoints
 
 #### Register Building (Manager/Admin)
+
 ```bash
 POST /api/buildings
 Authorization: Bearer <token>
@@ -349,6 +371,7 @@ Content-Type: application/json
 ```
 
 #### Add Floor Level (Manager/Admin)
+
 ```bash
 POST /api/buildings/1/floors
 Authorization: Bearer <token>
@@ -362,6 +385,7 @@ Content-Type: application/json
 ```
 
 #### Register Apartment (Manager/Admin)
+
 ```bash
 POST /api/apartments
 Authorization: Bearer <token>
@@ -387,6 +411,7 @@ Content-Type: application/json
 ```
 
 #### Update Occupancy State (Manager/Admin)
+
 ```bash
 PATCH /api/apartments/1/occupancy
 Authorization: Bearer <token>
@@ -401,68 +426,370 @@ Content-Type: application/json
 ```
 
 #### Fetch Apartment Audit History
+
 ```bash
 GET /api/apartments/1/history
 Authorization: Bearer <token>
 ```
 
 #### Delete Vacant Apartment (Manager/Admin)
+
 ```bash
 DELETE /api/apartments/1
 Authorization: Bearer <token>
 ```
-*Returns `204 No Content`. If the flat is occupied, returns `400 Bad Request`.*
+
+_Returns `204 No Content`. If the flat is occupied, returns `400 Bad Request`._
 
 ---
 
-### 3. Document Endpoints
+### 3. Document Repository Endpoints (Feature 03)
 
-All paths below start with `/api/documents`. All require authentication. Read results are scoped as described in the document module section; “authenticated” does not mean anonymous/public access.
+All require authentication and enforce building access plus the document's `accessLevel`. “Authenticated” does not mean anonymous/public access. Storage is `documents` + `document_files` (SQLite BLOB) with categories in `document_categories`.
 
-| Method | Path | Access / behavior |
-| :--- | :--- | :--- |
-| GET | `/rules` | Authenticated: list rules |
-| POST | `/rules` | Manager/admin: create rule |
-| GET | `/notices` | Authenticated: active notices; managers/admins see all |
-| POST | `/notices` | Manager/admin: publish notice |
-| DELETE | `/notices/{id}` | Manager/admin: delete notice |
-| GET | `/complaints` | Resident: own complaints; Manager: complaints from residents in managed buildings; Admin: all |
-| POST | `/complaints` | Resident: create complaint |
-| PATCH | `/complaints/{id}/resolve` | Manager/admin: resolve with `resolutionNote` (`403 Forbidden` for complaints outside manager's buildings) |
-| GET | `/maintenance` | Resident/Owner: own submissions + building-wide contracts; Manager: agreements within managed buildings; Admin: all |
-| POST | `/maintenance` | Resident/owner: submit flat agreement (`PENDING`); Manager/admin: submit building agreement (`NOTED`) |
-| PATCH | `/maintenance/{id}/noted` | Manager/admin: acknowledge flat agreement (`403 Forbidden` outside manager's buildings) |
-| GET | `/expiring?days=30` | Authenticated: filtered expiry reminder data |
+| Method | Path                                                              | Access / behavior                                                           |
+| :----- | :---------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| GET    | `/api/document-categories`                                        | Manager/admin/resident: list the 7 seeded categories                        |
+| GET    | `/api/documents?buildingId=&categoryId=&search=&includeArchived=` | Manager/admin/resident: list documents, filtered by access level            |
+| POST   | `/api/documents`                                                  | Manager/admin: multipart upload                                             |
+| PUT    | `/api/documents/{id}`                                             | Manager/admin: update title, description, category, access level, expiry    |
+| PATCH  | `/api/documents/{id}/archive`                                     | Manager/admin: archive                                                      |
+| PATCH  | `/api/documents/{id}/restore`                                     | Manager/admin: restore from archive                                         |
+| GET    | `/api/documents/{id}/file?inline=`                                | Manager/admin/resident: preview (`inline=true`) or download the stored file |
+| GET    | `/api/documents/expiring?buildingId=&days=30`                     | Manager/admin: expired or soon-to-expire documents                          |
 
-Example resident complaint body for `POST /api/documents/complaints`:
+Upload is multipart; `accessLevel` is `PUBLIC` or `MANAGER_ONLY`.
 
-```json
-{
-  "title": "Water leak in corridor",
-  "description": "Water is pooling near the fourth-floor lift.",
-  "category": "PLUMBING"
-}
-```
-
-Example resolution body for `PATCH /api/documents/complaints/1/resolve`:
-
-```json
-{
-  "resolutionNote": "Pipe repaired and corridor cleared."
-}
+```bash
+curl -X POST http://localhost:8080/api/documents \
+  -H "Authorization: Bearer <token>" \
+  -F "buildingId=1" \
+  -F "title=Lift licence 2026" \
+  -F "categoryId=6" \
+  -F "accessLevel=PUBLIC" \
+  -F "expiryDate=2027-03-31" \
+  -F "file=@lift-licence.pdf"
 ```
 
 Other registry reads: `GET /api/buildings`, `/api/buildings/{id}`, `/api/buildings/{id}/floors`, `/api/buildings/{id}/occupancy-stats`, `/api/apartments`, `/api/apartments/{id}`. Apartment list accepts `buildingId`, `floorId`, `status`, `residentId`, `ownerId`. The service uses ordered filter branches; these are not arbitrary combinable filters (only `buildingId` + `status` are combined). Managers/admins can edit specifications with `PUT /api/apartments/{id}`; use the dedicated occupancy endpoint for transitions and history.
 
 ---
 
+### 4. Resident & Tenancy Endpoints (Feature 02)
+
+All routes below are manager/admin only.
+
+| Method | Path                                                                 | Access / behavior                                         |
+| :----- | :------------------------------------------------------------------- | :-------------------------------------------------------- |
+| GET    | `/api/residents?buildingId=`                                         | List resident profiles, optionally scoped to one building |
+| POST   | `/api/residents`                                                     | Create a resident profile                                 |
+| GET    | `/api/residents/{id}`                                                | Read one profile                                          |
+| PUT    | `/api/residents/{id}`                                                | Update a profile                                          |
+| GET    | `/api/tenancies?buildingId=&apartmentId=&residentProfileId=&status=` | List agreements; `status` is `ACTIVE` or `ARCHIVED`       |
+| POST   | `/api/tenancies`                                                     | Create an agreement                                       |
+| GET    | `/api/tenancies/{id}`                                                | Read one agreement                                        |
+| PUT    | `/api/tenancies/{id}`                                                | Update an agreement                                       |
+| PATCH  | `/api/tenancies/{id}/inspections`                                    | Schedule or record move-in/move-out inspections           |
+| POST   | `/api/tenancies/{id}/terminate`                                      | Terminate and archive an agreement                        |
+
+`classification` drives how the occupant is treated elsewhere in the system and must be `OWNER` or `TENANT`; `phoneNumber` is validated on the backend, and `residentId` optionally links the profile to an existing login account.
+
+```http
+POST /api/residents
+{
+  "buildingId": 1,
+  "name": "Rahim Uddin",
+  "email": "rahim@example.com",
+  "phoneNumber": "+8801711223344",
+  "classification": "TENANT",
+  "nidPassportNumber": "1990123456789",
+  "occupation": "Engineer",
+  "dateOfBirth": "1990-04-12",
+  "permanentAddress": "Mirpur, Dhaka",
+  "emergencyContact": {
+    "name": "Fatima Uddin",
+    "relationship": "Spouse",
+    "phone": "+8801711223355"
+  }
+}
+```
+
+```http
+POST /api/tenancies
+{
+  "apartmentId": 4,
+  "residentProfileId": 2,
+  "residentClassification": "TENANT",
+  "commencementDate": "2026-12-01",
+  "expiryDate": "2027-11-30",
+  "monthlyRent": 25000.00,
+  "securityDeposit": 50000.00,
+  "rentalTerms": "12 months, 2 months deposit, utilities excluded.",
+  "moveInInspectionDate": "2026-12-01",
+  "moveInInspectionNotes": "Meter readings recorded."
+}
+```
+
+Inspection updates accept any subset of `moveInInspectionDate`, `moveInInspectionStatus`, `moveInInspectionNotes`, `moveOutInspectionDate`, `moveOutInspectionStatus`, `moveOutInspectionNotes`. Termination accepts `terminationDate`, `terminationReason` (required), and the optional `moveOut*` fields.
+
+### 5. Service Charge Endpoints (Feature 05)
+
+| Method | Path                                      | Access / behavior                                 |
+| :----- | :---------------------------------------- | :------------------------------------------------ |
+| POST   | `/api/charge-rules`                       | Manager/admin: create a charge rule               |
+| GET    | `/api/charge-rules?buildingId=`           | Manager/admin: list rules                         |
+| PATCH  | `/api/charge-rules/{id}/active?value=`    | Manager/admin: activate or deactivate a rule      |
+| DELETE | `/api/charge-rules/{id}`                  | Manager/admin: delete a rule (`204`)              |
+| POST   | `/api/service-charges/generate`           | Manager/admin: generate bills for one month       |
+| GET    | `/api/service-charges?buildingId=&month=` | Manager/admin: list bills, `month` as `YYYY-MM`   |
+| GET    | `/api/service-charges/my`                 | Payer: own bills only (tenant bill or owner bill) |
+
+```http
+POST /api/charge-rules
+{
+  "buildingId": 1,
+  "name": "Generator fuel",
+  "ruleType": "SHARED_UTILITY",
+  "amount": 1200.00,
+  "applyToVacant": false,
+  "applyToTenant": true,
+  "applyToOwner": false
+}
+```
+
+`ruleType` is `FIXED`, `PER_SQFT`, or `SHARED_UTILITY`. Generation is **manual**, not a scheduled job:
+
+```http
+POST /api/service-charges/generate
+{ "buildingId": 1, "month": "2026-12" }
+```
+
+The response reports `billingMonth`, `generatedCount`, `skippedCount`, `totalBilled`, and the generated `charges`. Re-running for the same month is safe: flats with an existing bill for that month (or with no applicable rule) are counted in `skippedCount` instead of being duplicated.
+
+### 6. Bill Payment & Receipt Endpoints (Feature 06)
+
+| Method | Path                                       | Access / behavior                                                        |
+| :----- | :----------------------------------------- | :----------------------------------------------------------------------- |
+| POST   | `/api/service-charges/{id}/pay-online`     | Payer: simulated gateway payment (`ONLINE_SIMULATION`, `BKASH`, `NAGAD`) |
+| POST   | `/api/service-charges/{id}/manual-payment` | Payer: multipart slip upload, status `PENDING_VERIFICATION`              |
+| POST   | `/api/service-charges/{id}/record-payment` | Manager/admin: record an offline payment                                 |
+| GET    | `/api/payments/pending?buildingId=`        | Manager/admin: slips awaiting verification                               |
+| PATCH  | `/api/payments/{paymentId}/verify`         | Manager/admin: approve or reject a slip                                  |
+| GET    | `/api/payments/{paymentId}/slip`           | Payer or manager: download the uploaded slip                             |
+| GET    | `/api/payments/{paymentId}/receipt/pdf`    | Payer or manager: receipt PDF                                            |
+| GET    | `/api/service-charges/{id}/receipt/pdf`    | Payer or manager: receipt PDF by bill                                    |
+
+```http
+POST /api/service-charges/12/pay-online
+{ "paymentMethod": "BKASH", "gatewayChannel": "BKASH_SANDBOX", "notes": "Paid from savings" }
+```
+
+```bash
+curl -X POST http://localhost:8080/api/service-charges/12/manual-payment \
+  -H "Authorization: Bearer <token>" \
+  -F "paymentMethod=BANK_TRANSFER" \
+  -F "transactionReference=TRX-99231" \
+  -F "notes=Bank transfer" \
+  -F "file=@slip.jpg"
+```
+
+```http
+PATCH /api/payments/5/verify
+{ "approved": true, "verificationNote": "Matched bank statement." }
+```
+
+Verification moves the bill to `PAID`, assigns an `RCP-YYYYMM-######` receipt number, and feeds the transparency dashboard. `PaymentMethod` values are `ONLINE_SIMULATION`, `BANK_TRANSFER`, `BKASH`, `NAGAD`, `CASH`, and `CHEQUE`; `PaymentStatus` values are `PENDING_VERIFICATION`, `VERIFIED`, and `REJECTED`. One active payment per bill is enforced, so a second attempt is rejected.
+
+### 7. Expense & Budget Endpoints (Feature 07)
+
+| Method | Path                                                         | Access / behavior                         |
+| :----- | :----------------------------------------------------------- | :---------------------------------------- |
+| GET    | `/api/expenses/categories?buildingId=&includeInactive=`      | Manager/admin: list categories            |
+| POST   | `/api/expenses/categories`                                   | Manager/admin: create a category          |
+| PUT    | `/api/expenses/categories/{id}`                              | Manager/admin: rename or describe         |
+| PATCH  | `/api/expenses/categories/{id}/active?value=`                | Manager/admin: activate/deactivate        |
+| DELETE | `/api/expenses/categories/{id}`                              | Manager/admin: delete (`204`)             |
+| GET    | `/api/expenses/allocations?buildingId=&period=&year=&month=` | Manager/admin: list budgets               |
+| POST   | `/api/expenses/allocations`                                  | Manager/admin: allocate a budget          |
+| PUT    | `/api/expenses/allocations/{id}`                             | Manager/admin: update an allocation       |
+| GET    | `/api/expenses?buildingId=&period=&year=&month=&categoryId=` | Manager/admin: list expenses              |
+| POST   | `/api/expenses`                                              | Manager/admin: record an expense          |
+| PUT    | `/api/expenses/{id}`                                         | Manager/admin: update an expense          |
+| GET    | `/api/expenses/overview?buildingId=&period=&year=&month=`    | Manager/admin: budget vs. actual variance |
+
+```http
+POST /api/expenses/allocations
+{
+  "buildingId": 1,
+  "categoryId": 3,
+  "periodType": "MONTHLY",
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "allocatedAmount": 15000.00,
+  "notes": "Generator diesel"
+}
+```
+
+```http
+POST /api/expenses
+{
+  "buildingId": 1,
+  "categoryId": 3,
+  "expenseDate": "2026-12-05",
+  "description": "Diesel refill for generator",
+  "amount": 14500.00,
+  "vendorName": "Padma Fuel Station",
+  "vendorContact": "+8801811223344",
+  "voucherNumber": "VCH-2026-0142",
+  "voucherDate": "2026-12-05",
+  "notes": "Receipt kept in the office file."
+}
+```
+
+`periodType` is `MONTHLY` or `ANNUAL`; omit `budgetMonth` for annual allocations. `budgetYear` must be 2000–2100 and `amount` must be greater than zero. Expenses have no attachment field yet.
+
+### 8. Guest Pass Endpoints (Feature 14)
+
+| Method | Path                              | Access / behavior                                                                                                              |
+| :----- | :-------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/guest-passes`               | Resident: own passes (with the code once approved); manager/admin: their buildings; security: assigned buildings without codes |
+| POST   | `/api/guest-passes`               | Resident: request a visitor pass                                                                                               |
+| PATCH  | `/api/guest-passes/{id}/decision` | Manager/admin: approve (issues a 3-digit code) or deny                                                                         |
+| PATCH  | `/api/guest-passes/{id}/cancel`   | Resident: cancel an own pass                                                                                                   |
+| POST   | `/api/guest-passes/verify`        | Security: verify the gate code and check the guest in                                                                          |
+
+```http
+POST /api/guest-passes
+{
+  "apartmentId": 4,
+  "guestName": "Karim Ahmed",
+  "numberOfGuests": 2,
+  "visitDate": "2026-12-15",
+  "expectedTime": "19:30"
+}
+```
+
+```http
+PATCH /api/guest-passes/7/decision
+{ "approve": true, "note": "Expected for dinner." }
+```
+
+```http
+POST /api/guest-passes/verify
+{ "code": "482" }
+```
+
+Statuses move `PENDING` → `APPROVED`/`DENIED` → `CHECKED_IN`, or `PENDING` → `CANCELLED`. The 3-digit code is generated per building and visit date, is visible **only** to the requesting resident, and is never exposed to managers or security; security learns it from the guest at the gate. Verification only accepts a code for an approved pass on its visit date, rejects already-passed dates, and fails if the same code matches guests in more than one of the officer's assigned buildings.
+
+### 9. Directory & Emergency Contacts (Feature 04)
+
+Contact details are filtered per-field: a peer sees a value only when the resident has shared it, while building managers and assigned security keep operational emergency access. `STAFF` is refused outright by `/api/directory/buildings`.
+
+| Method | Path                                                                | Access / behavior                                        |
+| :----- | :------------------------------------------------------------------ | :------------------------------------------------------- |
+| GET    | `/api/directory/buildings`                                          | Buildings the actor may browse (`STAFF` denied)          |
+| GET    | `/api/directory/me/preferences`                                     | Read own sharing preferences                             |
+| PUT    | `/api/directory/me/preferences`                                     | Replace all three sharing flags                          |
+| PATCH  | `/api/directory/me/preferences`                                     | Same handler as `PUT`                                    |
+| GET    | `/api/directory/me/emergency`                                       | Read own emergency record                                |
+| PUT    | `/api/directory/me/emergency`                                       | Update own emergency record                              |
+| PUT    | `/api/directory/me/phone`                                           | Update own phone number, body `{ "phoneNumber": "..." }` |
+| GET    | `/api/buildings/{buildingId}/directory`                             | Phonebook rows for one authorized building               |
+| GET    | `/api/buildings/{buildingId}/directory/{residentId}/emergency`      | One resident's emergency record, visibility-filtered     |
+| PUT    | `/api/buildings/{buildingId}/directory/{residentId}/emergency`      | Manager/admin: maintain a resident's emergency record    |
+| GET    | `/api/buildings/{buildingId}/security-assignments`                  | Manager/admin: list assigned security accounts           |
+| PUT    | `/api/buildings/{buildingId}/security-assignments/{securityUserId}` | Manager/admin: assign a security account                 |
+| DELETE | `/api/buildings/{buildingId}/security-assignments/{securityUserId}` | Manager/admin: revoke (`204`)                            |
+
+```http
+PUT /api/directory/me/preferences
+{ "sharePhone": false, "shareEmail": false, "shareEmergencyContacts": true }
+```
+
+```http
+PUT /api/buildings/1/directory/2/emergency
+{
+  "bloodGroup": "B+",
+  "emergencyContactName": "Fatima Uddin",
+  "emergencyContactRelationship": "Spouse",
+  "emergencyContactPhone": "+8801711223355",
+  "physicianName": "Dr. Alam",
+  "physicianPhone": "+8801811223366"
+}
+```
+
+All three sharing flags default to `false`, and the flags are independent — sharing a phone number does not expose an email address. Contact values come back with a visibility marker of `HIDDEN` (not shared), `NOT_PROVIDED` (no value stored), or `VISIBLE`. Assigning security is scoped to the manager's own buildings; only an admin can attach a manager to a building.
+
+### 10. Financial Transparency (Feature 08)
+
+| Method | Path                                                                    | Access / behavior                                                      |
+| :----- | :---------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| GET    | `/api/finance/transparency?buildingId=&period=&month=&year=`            | Building-scoped dashboard; `period` is `MONTHLY` (default) or `ANNUAL` |
+| GET    | `/api/finance/transparency/export/csv?buildingId=&period=&month=&year=` | Download the statement as CSV                                          |
+| GET    | `/api/finance/transparency/export/pdf?buildingId=&period=&month=&year=` | Download the statement as PDF                                          |
+| POST   | `/api/finance/transparency/records`                                     | Manager/admin: add an approved ledger record                           |
+| DELETE | `/api/finance/transparency/records/{id}`                                | Manager/admin: delete a record (`204`)                                 |
+| PUT    | `/api/finance/transparency/reserves`                                    | Manager/admin: set reserve balances and monthly contribution           |
+
+```http
+POST /api/finance/transparency/records
+{
+  "buildingId": 1,
+  "entryType": "EXPENSE",
+  "category": "Maintenance",
+  "title": "Lift servicing contract",
+  "vendorOrSource": "Otis Bangladesh",
+  "amount": 32000.00,
+  "entryDate": "2026-12-08",
+  "notes": "Quarterly service."
+}
+```
+
+```http
+PUT /api/finance/transparency/reserves
+{
+  "buildingId": 1,
+  "sinkingFundBalance": 480000.00,
+  "reserveFundBalance": 265000.00,
+  "monthlySinkingContribution": 25000.00,
+  "notes": "Updated after November close."
+}
+```
+
+`entryType` is `INCOME` or `EXPENSE`, and only records created here are treated as approved ledger entries. The dashboard response carries `buildingId`, `buildingName`, `period`, `periodLabel`, `summary` (charged income, other income, totals, net balance, collection rate), `reserveFunds`, `outstandingDues` (aggregate plus the caller's own pending bills and a per-month breakdown), `monthlyComparisons`, `categoryBreakdown`, and `approvedRecords`. Service-charge income is computed from verified payments, so a bill only appears once Feature 06 has marked it paid. Export filenames follow `barilog-financial-statement-{buildingId}-{periodLabel}.{ext}` and are sent with `Cache-Control: no-store`.
+
+---
+
+### 11. Parcel Register Endpoints (Feature 15)
+
+Security staff assigned to a building log parcels at the gate. Residents see only their own parcels and the 4-digit pickup code; managers/admins get a read-only list without codes. Security enters the pickup code to mark a parcel collected.
+
+| Method | Path                  | Access / behavior                                                     |
+| :----- | :-------------------- | :-------------------------------------------------------------------- |
+| GET    | `/api/parcels`        | Resident: own parcels; Manager/Admin: building parcels; Security: building parcels (codes hidden) |
+| GET    | `/api/parcels/units`  | Security: flats with a current resident in assigned buildings         |
+| POST   | `/api/parcels`        | Security: log a parcel (`apartmentId`, `courier`, Optional `note`)    |
+| POST   | `/api/parcels/collect`| Security: mark collected with `{ "code": "1234" }`                   |
+
+```http
+POST /api/parcels
+{ "apartmentId": 4, "courier": "Pathao", "note": "Small box" }
+```
+
+```http
+POST /api/parcels/collect
+{ "code": "1234" }
+```
+
+---
+
 ## Developer Guidelines for Future Features
 
-When developing subsequent features (e.g., Feature 04 Resident Directory, Feature 05 Billing, Feature 09 Maintenance):
+When developing the remaining features (e.g., Feature 09 tickets, Feature 13 facility booking, Feature 16 polls):
 
 1. **Database Schema Evolution**:
-   - Don't make any changes to already-applied Flyway migration files (`V1`–`V3`).
-   - Create sequential Flyway migration files in `Server/src/main/resources/db/migration/` (e.g., `V4__maintenance_tickets.sql`).
+   - Don't make any changes to already-applied Flyway migration files (`V1`–`V21`).
+   - Create sequential Flyway migration files in `Server/src/main/resources/db/migration/` (e.g., `V21__maintenance_tickets.sql`).
    - Use snake_case for table and column names in SQLite.
    - Resetting a disposable database replays migrations and deletes all local records; it is not a substitute for a new migration on shared databases.
    - SQLite cannot `ALTER TABLE ... ADD CONSTRAINT` or change a column type; such a change needs a new table + `INSERT INTO new SELECT ... FROM old` + rename, inside a new migration.
@@ -482,18 +809,13 @@ When developing subsequent features (e.g., Feature 04 Resident Directory, Featur
    - Use CSS variables (`var(--brand-primary)`, `var(--bg-surface)`, `var(--border-hairline)`).
    - Use the `tabular-nums` class on numeric quantities and financial figures to maintain alignment.
 
-
 ## Resident Directory (Feature 04)
 
-Open `/directory` to search current residents in an authorized building. Residents control three independent sharing settings (`sharePhone`, `shareEmail`, `shareEmergencyDetails`), hidden from peers by default. Privacy settings can be viewed and saved through `GET|PUT /api/directory/me/preferences` or `GET|PUT /api/directory/privacy`. Managers/admins maintain optional emergency records; building managers and assigned security retain operational emergency access regardless of peer-sharing switches. Managers assign existing security account IDs to their own buildings; admins can associate a manager with a building. Existing apartment contact responses follow the same privacy rules.
+Open `/directory` to search current residents in an authorized building. Residents control three independent sharing settings (`sharePhone`, `shareEmail`, `shareEmergencyContacts`), hidden from peers by default. Privacy settings can be viewed and saved through `GET|PUT|PATCH /api/directory/me/preferences`. Managers/admins maintain optional emergency records; building managers and assigned security retain operational emergency access regardless of peer-sharing switches. Managers assign existing security account IDs to their own buildings; admins can associate a manager with a building. Existing apartment contact responses follow the same privacy rules.
 
 Multi-building isolation guarantees that managers and security personnel can only view directories, resident rosters, and emergency details for buildings they have been assigned to. Registration requires phone number validation on both frontend and backend. Managers and administrators are strictly decoupled from apartment tenancy.
 
-Directory API: `GET /api/directory/buildings`; `GET|PUT /api/directory/me/preferences` (and alias `GET|PUT /api/directory/privacy`); `GET /api/buildings/{id}/directory`; `GET|PUT /api/buildings/{id}/directory/{residentId}/emergency`; `GET /api/buildings/{id}/security-assignments`; `PUT|DELETE /api/buildings/{id}/security-assignments/{securityUserId}`; admin-only `PUT /api/buildings/{id}/manager` with `managerId`.
-
-See [verification and usage](docs/verification/feature-04-resident-directory.md) for commands, tested scope, and manual acceptance checks.
-
-Study the implementation with the [Feature 04 learning guide](docs/learning/feature-04-learning-guide.md), or its [rendered-diagram edition](docs/learning/feature-04-learning-guide-rendered.md). It includes source links, request flows, database relationships, privacy decisions, and exercises.
+Directory API: `GET /api/directory/buildings`; `GET|PUT|PATCH /api/directory/me/preferences`; `GET|PUT /api/directory/me/emergency`; `PUT /api/directory/me/phone`; `GET /api/buildings/{id}/directory`; `GET|PUT /api/buildings/{id}/directory/{residentId}/emergency`; `GET /api/buildings/{id}/security-assignments`; `PUT|DELETE /api/buildings/{id}/security-assignments/{securityUserId}`; admin-only `PUT /api/buildings/{id}/manager` with `managerId`.
 
 ---
 
