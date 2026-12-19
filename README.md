@@ -197,7 +197,7 @@ Statuses reflect the current codebase (`main`).
 | **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid** | **Implemented** |
 | | **15** | **Parcel & Courier Delivery Register** | — | **Implemented** |
 | | 16 | Notices, Resident Polls & Decisions | — | Partial: notices only |
-| | 17 | Incident & Emergency Incident Broadcast | — | Planned |
+| | 17 | Incident & Emergency Incident Broadcast | — | Partial: reporting + resolve only; alerts via Feature 18 events |
 | **E. Intelligence & Audit** | 18 | Smart Notifications & Multi-channel Reminders | — | Partial: page expiry reminders only |
 | | 19 | Building Performance Analytics | — | Partial: occupancy statistics only |
 | | 20 | Audit Trail & Dispute Resolution | — | Partial: occupancy history only |

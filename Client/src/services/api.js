@@ -425,6 +425,22 @@ export const collectParcel = (code) =>
     body: JSON.stringify({ code }),
   });
 
+// ----------------- Incident Reporting API (Feature 17 - incidents) -----------------
+export const getIncidents = () => apiFetch('/incidents');
+
+export const reportIncident = (payload) =>
+  apiFetch('/incidents', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+// Managers/admins only: marks an incident of a managed building as resolved
+export const resolveIncident = (id, resolutionNote) =>
+  apiFetch(`/incidents/${id}/resolve`, {
+    method: 'PATCH',
+    body: JSON.stringify({ resolutionNote }),
+  });
+
 // ----------------- Financial Transparency API (Feature 08) -----------------
 const buildTransparencyQuery = ({ buildingId, period = 'MONTHLY', month, year }) => {
   const params = new URLSearchParams({ buildingId: String(buildingId), period });
