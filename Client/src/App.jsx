@@ -17,6 +17,7 @@ import IncidentReporting from './pages/IncidentReporting/IncidentReporting';
 import CommunityMarketplaceView from './pages/CommunityMarketplace/CommunityMarketplaceView';
 import CommuteMateView from './pages/CommuteMate/CommuteMateView';
 import DocumentRepositoryView from './pages/DocumentRepository/DocumentRepositoryView';
+import PreventiveMaintenanceView from './pages/PreventiveMaintenance/PreventiveMaintenanceView';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -69,6 +70,7 @@ export const App = () => {
             <Route path="marketplace" element={<CommunityMarketplaceView />} />
             <Route path="commutemate" element={<CommuteMateView />} />
             <Route path="documents" element={<DocumentRepositoryView />} />
+            <Route path="preventive-maintenance" element={<PreventiveMaintenanceView />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
