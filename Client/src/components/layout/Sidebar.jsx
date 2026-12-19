@@ -10,6 +10,7 @@ import {
   FileText,
   Wrench, 
   Calendar,
+  Briefcase,
   ShieldCheck, 
   DoorOpen, 
   Package,
@@ -60,6 +61,7 @@ export const Sidebar = ({ user, onLogout }) => {
     ...(['MANAGER', 'ADMIN', 'STAFF'].includes(user?.role)
       ? [{ label: 'Preventive Maintenance', to: '/preventive-maintenance', icon: Calendar }]
       : []),
+    ...(isManager ? [{ label: 'Vendors & Quotations', to: '/vendors', icon: Briefcase }] : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
       ? [{ label: 'Guest Ashbe', to: '/guests', icon: DoorOpen, count: guestAshbeCount }]
       : []),
