@@ -156,9 +156,10 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Democratic polling module for community decisions (e.g., painting color choice, festival budget approval).
   * Official archiving of Annual General Meeting (AGM) minutes and binding resolutions.
 
-* **17. Incident and Emergency Reporting** `[Planned]`
+* **17. Incident and Emergency Reporting** `[Partial]`
+  * **Current:** `/incidents` and `/api/incidents` (`IncidentController`, `IncidentService`, `V22__incidents.sql`) let residents (own building), security (assigned buildings) and managers/admins (managed buildings) report an incident with a type (`WATER_LEAKAGE`, `POWER_FAILURE`, `SECURITY_CONCERN`, `OTHER`), a short note and an optional flat. Everyone who can read the building sees its incidents, open first. Only a manager/admin of that building can mark an incident `RESOLVED` with an optional note. Cross-building isolation reuses `DirectoryAccessService`. No alerts are sent by this feature: `IncidentService` publishes `IncidentReportedEvent` and `IncidentResolvedEvent` (package `com.barilog.events`) after saving, so Feature 18 (Smart Notifications) can add a listener to notify the responsible people without changing Feature 17. Photo attachments, panic/SOS button and investigation logs remain planned.
   * Panic/SOS or urgent incident report trigger (fire alarm, lift stuck, severe pipe burst, trespasser).
-  * Instant multi-channel broadcast (Push/SMS/Email/In-app) to security, managers, and affected residents.
+  * Instant multi-channel broadcast (Push/SMS/Email/In-app) to security, managers, and affected residents (hook ready via the two events; delivery belongs to Feature 18).
   * Post-incident investigation logs and preventive action documentation.
 
 ---

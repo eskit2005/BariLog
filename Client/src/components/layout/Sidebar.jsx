@@ -12,6 +12,7 @@ import {
   ShieldCheck, 
   DoorOpen, 
   Package,
+  Siren,
   Store,
   Car,
   BarChart3, 
@@ -60,6 +61,9 @@ export const Sidebar = ({ user, onLogout }) => {
       : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
       ? [{ label: 'Parcel Register', to: '/parcels', icon: Package }]
+      : []),
+    ...(['RESIDENT', 'MANAGER', 'ADMIN', 'SECURITY'].includes(user?.role)
+      ? [{ label: 'Incident Reporting', to: '/incidents', icon: Siren }]
       : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'Community Marketplace', to: '/marketplace', icon: Store, count: marketplaceCount.total }]
