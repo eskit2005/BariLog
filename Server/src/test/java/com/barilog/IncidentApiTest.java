@@ -136,6 +136,8 @@ class IncidentApiTest {
     void incidentLifecycleReportListResolveAndEvents() throws Exception {
         Manager manager = account(new Manager(), "incident-mgr");
         Resident resident = account(new Resident(), "incident-res");
+        Resident owner = account(new Resident(), "incident-owner");
+        Resident neighbour = account(new Resident(), "incident-neighbour");
         Resident otherResident = account(new Resident(), "incident-other");
         SecurityStaff guard = account(new SecurityStaff(), "incident-guard");
         Staff staff = account(new Staff(), "incident-staff");
@@ -143,7 +145,9 @@ class IncidentApiTest {
         Building tower = building("Incident Tower", manager);
         Building otherTower = building("Other Incident Tower", manager);
         Apartment flatA = flat(tower, "1A", resident);
-        flat(tower, "1B", null);
+        flatA.setOwner(owner);
+        apartments.saveAndFlush(flatA);
+        flat(tower, "1B", neighbour);
         Apartment flatOther = flat(otherTower, "9Z", otherResident);
         assignGuard(tower, guard);
 
@@ -227,17 +231,32 @@ class IncidentApiTest {
                         .content(reportBody(tower.getId(), null, "OTHER", "Staff")))
                 .andExpect(status().isForbidden());
 
-        // Resident, guard and manager of the building see its incidents, newest first
+        // The tenant and the owner of flat 1A see only incidents of flat 1A, newest first
         mvc.perform(get("/api/incidents").header("Authorization", bearer(resident)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].note").value("No power in 1A"))
+                .andExpect(jsonPath("$[1].note").value("Water on the corridor floor"));
+        mvc.perform(get("/api/incidents").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].note").value("No power in 1A"));
+
+        // A tenant of another flat in the same building sees none of flat 1A's incidents
+        mvc.perform(get("/api/incidents").header("Authorization", bearer(neighbour)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        // Security personnel can report, but do not see the incident list
         mvc.perform(get("/api/incidents").header("Authorization", bearer(guard)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)));
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        // The manager sees all incidents of the building, including the building-wide one
         mvc.perform(get("/api/incidents").header("Authorization", bearer(manager)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)));
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[2].note").value("Water on the corridor floor"));
 
         // A resident of another building sees nothing
         mvc.perform(get("/api/incidents").header("Authorization", bearer(otherResident)))
@@ -299,6 +318,11 @@ class IncidentApiTest {
                         .content(reportBody(towerB.getId(), null, "SECURITY_CONCERN", "Door open in B")))
                 .andExpect(status().isCreated()).andReturn();
         long incidentB = json.readTree(resB.getResponse().getContentAsString()).get("id").asLong();
+        // A tenant reports for their own flat in Tower B
+        mvc.perform(post("/api/incidents").header("Authorization", bearer(residentB))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reportBody(null, null, "WATER_LEAKAGE", "Leak in 3B")))
+                .andExpect(status().isCreated());
 
         // Guard A cannot report in Tower B
         mvc.perform(post("/api/incidents").header("Authorization", bearer(guardA))
@@ -313,16 +337,17 @@ class IncidentApiTest {
                 .andExpect(jsonPath("$[0].note").value("Lift dead in A"));
         mvc.perform(get("/api/incidents").header("Authorization", bearer(managerB)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].note").value("Door open in B"));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].note").value("Leak in 3B"));
+        // Security guards do not see the incident list
         mvc.perform(get("/api/incidents").header("Authorization", bearer(guardA)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].note").value("Lift dead in A"));
+                .andExpect(jsonPath("$", hasSize(0)));
+        // A resident sees their own flat's incident, but not the building-wide one
         mvc.perform(get("/api/incidents").header("Authorization", bearer(residentB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].note").value("Door open in B"));
+                .andExpect(jsonPath("$[0].note").value("Leak in 3B"));
 
         // A manager cannot resolve another building's incident
         mvc.perform(patch("/api/incidents/" + incidentB + "/resolve").header("Authorization", bearer(managerA))

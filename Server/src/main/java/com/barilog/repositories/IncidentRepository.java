@@ -11,4 +11,6 @@ import java.util.List;
 public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
     List<Incident> findByBuildingIdInOrderByCreatedAtDescIdDesc(Collection<Long> buildingIds);
+
+    List<Incident> findByApartmentIdInOrderByCreatedAtDescIdDesc(Collection<Long> apartmentIds);
 }

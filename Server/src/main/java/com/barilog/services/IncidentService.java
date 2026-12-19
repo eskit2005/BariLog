@@ -21,16 +21,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Incident and Emergency Reporting (Feature 17).
  *
  * Who can do what:
- *  - RESIDENT:        reports an incident in their own building, sees incidents in their building
- *  - SECURITY:        reports for a building they are assigned to, sees incidents in those buildings
- *  - MANAGER / ADMIN: reports and sees incidents in managed buildings, marks them RESOLVED
+ *  - RESIDENT:        reports an incident for their own flat, sees incidents of flats where they
+ *                     are the tenant (current resident) or the owner
+ *  - SECURITY:        reports for a building they are assigned to; does not see the incident list
+ *  - MANAGER / ADMIN: reports and sees all incidents in managed buildings, marks them RESOLVED
+ *
+ * Incidents with no flat (whole building / common area) are visible only to managers/admins.
  *
  * This service sends no alerts. It publishes IncidentReportedEvent and
  * IncidentResolvedEvent so Feature 18 (Smart Notifications) can deliver them.
@@ -117,20 +122,44 @@ public class IncidentService {
     @Transactional(readOnly = true)
     public List<IncidentResponse> listIncidents() {
         User actor = access.currentActor();
-        if (!isRole(actor, "RESIDENT") && !isRole(actor, "SECURITY") && !isManagement(actor)) {
-            throw new AccessDeniedException("Incident reporting is not available for your role");
+
+        if (isManagement(actor)) {
+            List<Long> buildingIds = access.accessibleBuildings(actor).stream()
+                    .filter(b -> access.canManageBuilding(actor, b))
+                    .map(Building::getId)
+                    .toList();
+            if (buildingIds.isEmpty()) {
+                return List.of();
+            }
+            return incidentRepository.findByBuildingIdInOrderByCreatedAtDescIdDesc(buildingIds).stream()
+                    .map(incidentMapper::toResponse)
+                    .toList();
         }
 
-        List<Long> buildingIds = access.accessibleBuildings(actor).stream()
-                .filter(b -> isManagement(actor) ? access.canManageBuilding(actor, b) : true)
-                .map(Building::getId)
-                .toList();
-        if (buildingIds.isEmpty()) {
+        if (isRole(actor, "RESIDENT")) {
+            // Only flats the resident lives in (tenant) or owns.
+            Set<Long> ownApartmentIds = new HashSet<>();
+            apartmentRepository.findByCurrentResidentId(actor.getId()).stream()
+                    .filter(a -> Boolean.TRUE.equals(a.getIsActive()))
+                    .forEach(a -> ownApartmentIds.add(a.getId()));
+            apartmentRepository.findByOwnerId(actor.getId()).stream()
+                    .filter(a -> Boolean.TRUE.equals(a.getIsActive()))
+                    .forEach(a -> ownApartmentIds.add(a.getId()));
+            if (ownApartmentIds.isEmpty()) {
+                return List.of();
+            }
+            return incidentRepository.findByApartmentIdInOrderByCreatedAtDescIdDesc(ownApartmentIds).stream()
+                    .map(incidentMapper::toResponse)
+                    .toList();
+        }
+
+        if (isRole(actor, "SECURITY")) {
+            // Security personnel can report incidents, but only the manager and
+            // the flat's owner or tenant can see them.
             return List.of();
         }
-        return incidentRepository.findByBuildingIdInOrderByCreatedAtDescIdDesc(buildingIds).stream()
-                .map(incidentMapper::toResponse)
-                .toList();
+
+        throw new AccessDeniedException("Incident reporting is not available for your role");
     }
 
     // ---------------------------------------------------------------------
