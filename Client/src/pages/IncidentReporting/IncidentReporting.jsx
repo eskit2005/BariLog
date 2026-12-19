@@ -274,7 +274,7 @@ export const IncidentReporting = () => {
   const subtitle = isManager
     ? 'Incidents reported in your buildings. Mark each one resolved when it is handled.'
     : isSecurity
-    ? 'Report incidents you see in your assigned buildings. The building manager and the flat\u2019s owner or tenant can see each report.'
+    ? 'Report incidents in your assigned buildings and follow the full incident log.'
     : 'Report problems in your flat and see incidents for the flats you live in or own.';
 
   if (!canUse) {
@@ -318,11 +318,7 @@ export const IncidentReporting = () => {
       ) : visible.length === 0 ? (
         <div style={styles.empty}>
           <Siren size={28} color="var(--text-muted)" />
-          <p>
-            {isSecurity
-              ? 'Only the building manager and the flat\u2019s owner or tenant can see incident reports.'
-              : activeFilter.key === 'OPEN' ? 'No open incidents right now.' : 'No incidents here yet.'}
-          </p>
+          <p>{activeFilter.key === 'OPEN' ? 'No open incidents right now.' : 'No incidents here yet.'}</p>
         </div>
       ) : (
         <div style={styles.list}>

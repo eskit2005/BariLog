@@ -32,10 +32,12 @@ import java.util.Set;
  * Who can do what:
  *  - RESIDENT:        reports an incident for their own flat, sees incidents of flats where they
  *                     are the tenant (current resident) or the owner
- *  - SECURITY:        reports for a building they are assigned to; does not see the incident list
+ *  - SECURITY:        reports for a building they are assigned to and sees all incidents of
+ *                     their assigned buildings
  *  - MANAGER / ADMIN: reports and sees all incidents in managed buildings, marks them RESOLVED
  *
- * Incidents with no flat (whole building / common area) are visible only to managers/admins.
+ * Incidents with no flat (whole building / common area) are visible to managers/admins and
+ * assigned security, not to residents.
  *
  * This service sends no alerts. It publishes IncidentReportedEvent and
  * IncidentResolvedEvent so Feature 18 (Smart Notifications) can deliver them.
@@ -123,9 +125,9 @@ public class IncidentService {
     public List<IncidentResponse> listIncidents() {
         User actor = access.currentActor();
 
-        if (isManagement(actor)) {
+        if (isManagement(actor) || isRole(actor, "SECURITY")) {
             List<Long> buildingIds = access.accessibleBuildings(actor).stream()
-                    .filter(b -> access.canManageBuilding(actor, b))
+                    .filter(b -> isManagement(actor) ? access.canManageBuilding(actor, b) : true)
                     .map(Building::getId)
                     .toList();
             if (buildingIds.isEmpty()) {
@@ -151,12 +153,6 @@ public class IncidentService {
             return incidentRepository.findByApartmentIdInOrderByCreatedAtDescIdDesc(ownApartmentIds).stream()
                     .map(incidentMapper::toResponse)
                     .toList();
-        }
-
-        if (isRole(actor, "SECURITY")) {
-            // Security personnel can report incidents, but only the manager and
-            // the flat's owner or tenant can see them.
-            return List.of();
         }
 
         throw new AccessDeniedException("Incident reporting is not available for your role");

@@ -247,10 +247,12 @@ class IncidentApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
-        // Security personnel can report, but do not see the incident list
+        // Security personnel see the whole incident log of their assigned building
         mvc.perform(get("/api/incidents").header("Authorization", bearer(guard)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].note").value("No power in 1A"))
+                .andExpect(jsonPath("$[1].note").value("Gate light is off"));
 
         // The manager sees all incidents of the building, including the building-wide one
         mvc.perform(get("/api/incidents").header("Authorization", bearer(manager)))
@@ -339,10 +341,11 @@ class IncidentApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].note").value("Leak in 3B"));
-        // Security guards do not see the incident list
+        // A guard sees all incidents of their assigned building only
         mvc.perform(get("/api/incidents").header("Authorization", bearer(guardA)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].note").value("Lift dead in A"));
         // A resident sees their own flat's incident, but not the building-wide one
         mvc.perform(get("/api/incidents").header("Authorization", bearer(residentB)))
                 .andExpect(status().isOk())
