@@ -144,7 +144,8 @@ Document complaints and maintenance agreements are strictly scoped to the manage
   * Gatekeeper/Security tablet UI to record walk-in visitors, take photos, capture purpose, verify approval, and log departure time.
   * Real-time entry notification push/SMS to the respective resident.
 
-* **15. Parcel and Delivery Register** `[Planned]`
+* **15. Parcel and Delivery Register** `[Implemented]`
+  * **Current:** `/parcels` and `/api/parcels` (`ParcelController`, `ParcelService`, `V21__parcels.sql`) let security staff assigned to a building log a parcel for a flat with a current resident (courier/sender and optional description). Each parcel gets a 4-digit pickup code that only the flat's resident sees on their own list; security and managers never see codes, and a vacant flat cannot receive a parcel. When the resident collects it, security enters the code the resident gives; a match marks the parcel `COLLECTED` with who handed it over and when, and the same code cannot be used again. Residents see only their own parcels; managers/admins have a read-only view of parcels in their buildings; codes are unique among waiting parcels in a building. Cross-building isolation reuses `BuildingSecurityAssignment` and `DirectoryAccessService`. SMS/email/push notifications and photo or signature proof remain planned.
   * Security checkpoint logs parcels from couriers (Amazon, courier services, food delivery).
   * Automated notification to resident with locker/security desk reference code.
   * Digital signature or OTP verification when resident collects their parcel.
