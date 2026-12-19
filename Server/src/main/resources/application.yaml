@@ -3,6 +3,9 @@ spring:
     baseline-on-migrate: true
     enabled: true
     locations: classpath:db/migration
+    # Contributors add migrations on branches. Out-of-order lets an older
+    # version (V22-V24) apply after a newer one already ran in a dev database.
+    out-of-order: true
 
   application:
     name: barilog-server
