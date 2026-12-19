@@ -22,7 +22,7 @@
 2. [User Roles & Access Levels](#user-roles--access-levels)
 3. [Architecture & Tech Stack](#architecture--tech-stack)
 4. [Repository Structure](#repository-structure)
-5. [Implemented Modules (Features 01–05, 08, 14)](#implemented-modules-features-0105-08-14)
+5. [Implemented Modules (Features 01–06, 08, 14–15)](#implemented-modules-features-0106-08-1415)
 6. [20-Feature Collaborative Roadmap](#20-feature-collaborative-roadmap)
 7. [Quick Start Guide](#quick-start-guide)
 8. [Quick Usage Walkthrough](#quick-usage-walkthrough)
@@ -161,7 +161,7 @@ BariLog/
 
 ---
 
-## Implemented Modules (Features 01–05, 08, 14)
+## Implemented Modules (Features 01–06, 08, 14–15)
 
 - **01. Apartment Registry & Occupancy (`/apartments`)**: Building and floor hierarchy, physical unit specs (`sizeSqft`, BHK, meters, parking), interactive elevation matrix & list views, occupancy state machine (`VACANT`, `OWNER_OCCUPIED`, `RENTED`), occupancy audit history, occupied-unit deletion guard, manager/tenancy decoupling, and strict multi-building manager isolation.
 - **02. Resident & Tenancy Management (`/residents`)**: Resident profiles, emergency contacts, tenancy agreements, lease lifecycle, and move-in/move-out inspections.
@@ -186,7 +186,7 @@ Statuses reflect the current codebase (`main`).
 | | **03** | **Digital Document Repository** | **Alid** | **Implemented** |
 | | **04** | **Resident Directory & Emergency Contacts** | **Ilham** | **Implemented** |
 | **B. Finance & Transparency** | **05** | **Automated Monthly Service Charge Generation** | **Farhan** | **Implemented** |
-| | 06 | Bill Payment & Digital Receipt Management | — | Planned |
+| | **06** | **Bill Payment & Digital Receipt Management** | — | **Implemented** |
 | | 07 | Expense & Budget Category Tracking | — | Planned |
 | | **08** | **Financial Transparency Dashboard** | **Ibrahim** | **Implemented** |
 | **C. Maintenance & Resources** | 09 | Maintenance Complaint & Ticketing System | — | Partial: OPEN → RESOLVED only |
