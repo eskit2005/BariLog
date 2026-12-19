@@ -916,3 +916,51 @@ export const uploadWarrantyDocument = (id, file) => {
 
 export const fetchVendorAttachment = (attachmentId, inline = false, fallbackFilename = 'document') =>
   apiDownload(`/vendors/attachments/${attachmentId}/file?inline=${inline}`, fallbackFilename);
+
+// ----------------- Shared Facility Booking API (Feature 13) -----------------
+export const getFacilities = (buildingId) => {
+  if (!buildingId || buildingId === 'null') return Promise.resolve([]);
+  return apiFetch(`/facilities?buildingId=${encodeURIComponent(buildingId)}`);
+};
+
+export const createFacility = (payload) =>
+  apiFetch('/facilities', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateFacility = (id, payload) =>
+  apiFetch(`/facilities/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const setFacilityActive = (id, active) =>
+  apiFetch(`/facilities/${id}/active?active=${active}`, { method: 'PATCH' });
+
+export const getFacilityAvailability = (id, from, to) => {
+  const query = new URLSearchParams();
+  if (from) query.set('from', from);
+  if (to) query.set('to', to);
+  return apiFetch(`/facilities/${id}/availability?${query.toString()}`);
+};
+
+export const getFacilityBookings = (facilityId) => {
+  const query = facilityId ? `?facilityId=${encodeURIComponent(facilityId)}` : '';
+  return apiFetch(`/facilities/bookings${query}`);
+};
+
+export const createFacilityBooking = (payload) =>
+  apiFetch('/facilities/bookings', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const decideFacilityBooking = (id, payload) =>
+  apiFetch(`/facilities/bookings/${id}/decision`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const cancelFacilityBooking = (id) =>
+  apiFetch(`/facilities/bookings/${id}/cancel`, { method: 'PATCH' });

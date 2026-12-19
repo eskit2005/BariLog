@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark, Car, Package, Siren } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark, Car, Package, Siren, Calendar } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -73,6 +73,14 @@ export const Overview = () => {
       desc: 'Residents raise maintenance complaints with category, flat or common-area location, priority, description and photos. Managers assign staff and track the ticket lifecycle.',
       icon: Wrench,
       path: '/maintenance',
+      ready: true,
+    },
+    {
+      title: 'Shared Facilities',
+      feature: 'Feature 13 (Active)',
+      desc: 'Residents check the slot availability calendar for the community hall, rooftop garden, BBQ patio or guest parking, book a slot with the cleaning fee shown, and track approval requests.',
+      icon: Calendar,
+      path: '/facilities',
       ready: true,
     },
     {
