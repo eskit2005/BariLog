@@ -171,6 +171,7 @@ BariLog/
 - **06. Bill Payment & Receipts (`/finance`)**: Tenants and owners each see and pay only the bill addressed to them (`payerType` `RESIDENT` / `OWNER`), with online gateway simulation, manual slip upload and manager verification, offline recording, and PDF receipts. Managers still see and verify every bill for their buildings.
 - **08. Financial Transparency Dashboard (`/transparency`)**: Building-scoped, read-only resident portal displaying approved monthly/annual income vs. expenditure, sinking & reserve fund balances, anonymized aggregate outstanding dues, 6-month/12-month comparison charts, category breakdowns, and downloadable **PDF** and **Excel (CSV)** statements.
 - **14. Guest Ashbe — Visitor Pre-Approval & Gate Verification (`/guests`)**: Resident visitor pre-approval passes with 6-digit gate verification codes, security/manager approval & gate check-in workflow.
+- **15. Parcel & Courier Delivery Register (`/parcels`)**: Security logs parcels at the gate for a flat (courier + optional note); the flat's resident sees a 4-digit pickup code, and security enters that code to mark the parcel collected.
 
 ---
 
@@ -194,7 +195,7 @@ Statuses reflect the current codebase (`main`).
 | | 12 | Repair Vendor & Quotation Management | — | Planned |
 | | 13 | Shared Facility Booking (Rooftop, Hall) | — | Planned |
 | **D. Security & Community** | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid** | **Implemented** |
-| | 15 | Parcel & Courier Delivery Register | — | Planned |
+| | **15** | **Parcel & Courier Delivery Register** | — | **Implemented** |
 | | 16 | Notices, Resident Polls & Decisions | — | Partial: notices only |
 | | 17 | Incident & Emergency Incident Broadcast | — | Planned |
 | **E. Intelligence & Audit** | 18 | Smart Notifications & Multi-channel Reminders | — | Partial: page expiry reminders only |

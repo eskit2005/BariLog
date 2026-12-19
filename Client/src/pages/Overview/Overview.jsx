@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark, Car } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark, Car, Package } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -76,9 +76,17 @@ export const Overview = () => {
       ready: false,
     },
     {
-      title: 'Gate Security & Visitor PINs',
-      feature: 'Features 14–17',
-      desc: 'Pre-approved visitor gate check-in, parcel shelf register, and building-wide emergency/incident broadcast.',
+      title: 'Parcel Register',
+      feature: 'Feature 15 (Active)',
+      desc: 'Security logs parcels at the gate for a flat; the resident collects it with a 4-digit pickup code shown only to them.',
+      icon: Package,
+      path: '/parcels',
+      ready: true,
+    },
+    {
+      title: 'Notices, Polls & Incidents',
+      feature: 'Features 16–17',
+      desc: 'Community notices and polls, and building-wide emergency/incident broadcast.',
       icon: Shield,
       path: '/security',
       ready: false,

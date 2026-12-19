@@ -406,6 +406,25 @@ export const verifyGuestCode = (code) =>
     body: JSON.stringify({ code }),
   });
 
+// ----------------- Parcel Register API (Feature 15 - parcels & deliveries) -----------------
+export const getParcels = () => apiFetch('/parcels');
+
+// Security only: flats with a current resident in the guard's assigned buildings
+export const getParcelUnits = () => apiFetch('/parcels/units');
+
+export const logParcel = (payload) =>
+  apiFetch('/parcels', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+// Security only: the resident's 4-digit pickup code marks the parcel collected
+export const collectParcel = (code) =>
+  apiFetch('/parcels/collect', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+
 // ----------------- Financial Transparency API (Feature 08) -----------------
 const buildTransparencyQuery = ({ buildingId, period = 'MONTHLY', month, year }) => {
   const params = new URLSearchParams({ buildingId: String(buildingId), period });
