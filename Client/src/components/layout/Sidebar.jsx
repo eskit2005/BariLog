@@ -17,7 +17,6 @@ import {
   Siren,
   Store,
   Car,
-  Bell,
   BarChart3,
   LogOut
 } from 'lucide-react';
@@ -25,7 +24,6 @@ import Logo from '../common/Logo';
 import useGuestAshbeBadge from '../../hooks/useGuestAshbeBadge';
 import useMarketplaceBadge from '../../hooks/useMarketplaceBadge';
 import useCommuteMateBadge from '../../hooks/useCommuteMateBadge';
-import useNotificationBadge from '../../hooks/useNotificationBadge';
 
 export const Sidebar = ({ user, onLogout }) => {
   const navigate = useNavigate();
@@ -45,7 +43,6 @@ export const Sidebar = ({ user, onLogout }) => {
   const guestAshbeCount = useGuestAshbeBadge(user);
   const marketplaceCount = useMarketplaceBadge(user);
   const commuteMateCount = useCommuteMateBadge(user);
-  const notificationCount = useNotificationBadge(user);
 
   const navItems = [
     { label: 'Overview', to: '/', icon: Home, end: true },
@@ -85,7 +82,6 @@ export const Sidebar = ({ user, onLogout }) => {
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'CommuteMate', to: '/commutemate', icon: Car, count: commuteMateCount }]
       : []),
-    { label: 'Notifications', to: '/notifications', icon: Bell, count: notificationCount },
     { label: 'Audit & Analytics', to: '/analytics', icon: BarChart3, badge: 'Soon' },
   ];
 

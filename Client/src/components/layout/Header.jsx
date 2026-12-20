@@ -1,7 +1,13 @@
 import React from 'react';
-import { Building2, ChevronDown } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Building2, ChevronDown } from 'lucide-react';
+import useNotificationBadge from '../../hooks/useNotificationBadge';
 
 export const Header = ({ buildings = [], selectedBuildingId, onSelectBuilding, user }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const unreadCount = useNotificationBadge(user);
+  const isNotificationsActive = location.pathname === '/notifications';
   const currentBuilding = buildings.find((b) => b.id === Number(selectedBuildingId)) || buildings[0];
 
   const getRoleBadgeStyle = (role) => {
@@ -55,8 +61,23 @@ export const Header = ({ buildings = [], selectedBuildingId, onSelectBuilding, u
         )}
       </div>
 
-      {/* Right: Operational Status Pill */}
+      {/* Right: Operational Status Pill & Notification Bell */}
       <div style={styles.right}>
+        <button
+          type="button"
+          onClick={() => navigate('/notifications')}
+          title={unreadCount > 0 ? `${unreadCount} unread notifications` : 'Notifications'}
+          aria-label="Notifications"
+          style={{
+            ...styles.bellButton,
+            ...(isNotificationsActive ? styles.bellButtonActive : {}),
+          }}
+        >
+          <Bell size={18} />
+          {unreadCount > 0 && (
+            <span style={styles.bellBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
+          )}
+        </button>
         <div style={styles.statusPill}>
           <span style={styles.statusDot}></span>
           <span>Operations Active</span>
@@ -117,6 +138,42 @@ const styles = {
     right: 0,
     pointerEvents: 'none',
     color: 'var(--text-secondary)',
+  },
+  bellButton: {
+    position: 'relative',
+    width: '36px',
+    height: '36px',
+    borderRadius: '8px',
+    border: '1px solid var(--border-hairline)',
+    backgroundColor: 'var(--bg-subtle)',
+    color: 'var(--text-secondary)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+  },
+  bellButtonActive: {
+    borderColor: 'var(--brand-primary)',
+    color: 'var(--brand-primary)',
+    backgroundColor: 'var(--bg-surface)',
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: '-5px',
+    right: '-5px',
+    minWidth: '18px',
+    height: '18px',
+    padding: '0 5px',
+    borderRadius: '999px',
+    backgroundColor: 'var(--status-vacant-text)',
+    color: '#FFFFFF',
+    fontSize: '10.5px',
+    fontWeight: 700,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    lineHeight: 1,
+    border: '2px solid var(--bg-surface)',
   },
   buildingName: {
     fontWeight: 600,
