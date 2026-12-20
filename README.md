@@ -205,7 +205,7 @@ Statuses reflect the current codebase (`main`).
 |                                | **07** | **Expense & Budget Category Tracking**              | **Bryan**   | **Implemented**                                    |
 |                                | **08** | **Financial Transparency Dashboard**                | **Ibrahim** | **Implemented**                                    |
 | **C. Maintenance & Resources** | 09     | Maintenance Complaint & Ticketing System            | **Ilham**   | **Implemented**                                    |
-|                                | 10     | Work Assignment & SLA Tracking                      | —           | Planned                                            |
+|                                | **10** | **Work Assignment & SLA Tracking**                  | **Ibrahim** | **Implemented**                                    |
 |                                | 11     | Preventive Maintenance Scheduler                    | —           | Planned                                            |
 |                                | 12     | Repair Vendor & Quotation Management                | —           | Planned                                            |
 |                                | 13     | Shared Facility Booking (Rooftop, Hall)             | **Ilham**   | Planned                                            |
@@ -213,7 +213,7 @@ Statuses reflect the current codebase (`main`).
 |                                | **15** | **Parcel & Courier Delivery Register**              | **Farhan**  | **Implemented**                                    |
 |                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Partial: notices only                              |
 |                                | 17     | Incident & Emergency Incident Broadcast             | **Farhan**  | Partial: reporting + resolve only; alerts via 18   |
-| **E. Intelligence & Audit**    | 18     | Smart Notifications & Multi-channel Reminders       | —           | Partial: page expiry reminders only                |
+| **E. Intelligence & Audit**    | **18** | **Smart Notifications & Reminders**                 | **Ibrahim** | **Implemented**                                    |
 |                                | 19     | Building Performance Analytics                      | —           | Partial: occupancy statistics only                 |
 |                                | 20     | Audit Trail & Dispute Resolution                    | —           | Partial: occupancy history only                    |
 
@@ -829,3 +829,28 @@ Open `/transparency` to view the building-scoped, read-only financial transparen
 - **Monthly Comparisons & Breakdowns**: 6-month (monthly view) or 12-month (annual view) income vs. expenditure comparison chart and category breakdown.
 - **Downloadable Statements**: Export monthly or annual statements as **PDF** (`GET /api/finance/transparency/export/pdf`) or Excel-compatible **CSV** (`GET /api/finance/transparency/export/csv`).
 - **API**: `GET /api/finance/transparency`, `GET /api/finance/transparency/export/pdf`, `GET /api/finance/transparency/export/csv`, manager/admin `POST /api/finance/transparency/records`, `DELETE /api/finance/transparency/records/{id}`, and `PUT /api/finance/transparency/reserves`.
+
+---
+
+## Work Assignment & SLA Tracking (Feature 10)
+
+Open `/maintenance` to manage maintenance assignments, SLA deadlines, overdue tasks, and escalations (`V27__work_assignment_sla_tracking.sql`).
+
+- **Priority-Based SLA Deadlines**: New tickets automatically receive a target `slaDeadline` (`EMERGENCY` 4h, `HIGH` 24h, `MEDIUM` 72h, `LOW` 120h); managers can set or update custom deadlines during assignment or via `PATCH /api/maintenance/tickets/{id}/sla`.
+- **Overdue Detection & Filters**: Active tickets past `slaDeadline` are flagged `overdue = true` with KPI counters (`Active Tickets`, `Within SLA`, `Overdue SLA`, `Escalated`) and `?overdueOnly=true` / `?escalatedOnly=true` filters.
+- **Manual & Automatic Escalation**: Managers can escalate any active ticket (`POST /api/maintenance/tickets/{id}/escalate`) or trigger overdue emergency escalation (`POST /api/maintenance/tickets/escalate-overdue`); a scheduled background job (`NotificationReminderJob`) also auto-escalates overdue unescalated `EMERGENCY` tickets and dispatches urgent alerts.
+
+---
+
+## Smart Notifications & Reminders (Feature 18)
+
+Open `/notifications` for the user-scoped notification inbox and preference center (`V28__smart_notifications.sql`), with a live unread badge in the sidebar.
+
+- **Covered Alert Categories**:
+  - `UNPAID_BILL`: Deduplicated reminders for pending `ServiceCharge` bills.
+  - `UPCOMING_MAINTENANCE`: Reminders for active `PreventiveSchedule` items due within 7 days.
+  - `BOOKING_CONFIRMATION`: Real-time alerts when facility bookings are auto-approved or decided by a manager.
+  - `VISITOR_ARRIVAL`: Real-time alerts when security verifies and checks in a pre-approved guest.
+  - `UNRESOLVED_COMPLAINT`: Real-time alerts for ticket assignments, escalations, and overdue SLA reminders.
+- **User Preference Center**: `GET|PUT /api/notifications/preferences` lets each user enable/disable individual categories and `emailDigest`; `NotificationService.notifyUser` enforces preferences before saving notifications.
+- **Inbox API**: `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`, `PATCH /api/notifications/read-all`, `DELETE /api/notifications/{id}`, and `POST /api/notifications/check-reminders`.

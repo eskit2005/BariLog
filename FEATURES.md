@@ -113,10 +113,8 @@ Schema migrations `V1`–`V21` are applied by Flyway at startup; `V14` removed t
   * Photo attachments, location tagging (flat vs. 3rd-floor corridor), priority tags (Low, Medium, High, Emergency).
   * Ticket status lifecycle: Open -> Assigned -> In Progress -> Resolved -> Closed -> Reopened.
 
-* **10. Work Assignment and SLA Tracking** `[Planned]`
-  * Manager dispatch interface to assign tickets to in-house technicians or external vendors.
-  * Service Level Agreement (SLA) timers based on priority (e.g., water leaks: 4 hrs, bulb replacement: 24 hrs).
-  * Automatic escalation alerts to committee members for overdue tickets.
+* **10. Work Assignment and SLA Tracking** `[Assigned: Ibrahim]` `[Implemented]`
+  * **Current:** Extends `/maintenance` and `/api/maintenance/tickets` over `V27__work_assignment_sla_tracking.sql`. Tickets receive priority-based default SLA deadlines (`EMERGENCY` 4h, `HIGH` 24h, `MEDIUM` 72h, `LOW` 120h) and managers can set custom deadlines on assignment or via `PATCH /api/maintenance/tickets/{id}/sla`. Active tickets past `slaDeadline` are flagged `overdue = true` and filterable (`overdueOnly`, `escalatedOnly`). Managers can escalate active tickets (`POST /api/maintenance/tickets/{id}/escalate`) or run overdue emergency escalation (`POST /api/maintenance/tickets/escalate-overdue`), alongside scheduled auto-escalation in `NotificationReminderJob`. Escalations and assignments emit Feature 18 notifications while preserving `DirectoryAccessService` cross-building isolation.
 
 * **11. Preventive Maintenance Scheduler** `[Planned]`
   * Recurring task scheduler for building assets (generator check every 2 weeks, water tank cleaning every 6 months, elevator service every month, fire extinguisher audit annually).
@@ -166,11 +164,8 @@ Schema migrations `V1`–`V21` are applied by Flyway at startup; `V14` removed t
 
 ### E. Intelligence, Reporting, and Accountability (Features 18–20)
 
-* **18. Smart Notifications and Reminders** `[Partial]`
-  * **Current:** The Documents page fetches expiring-document reminders for managers (`GET /api/documents/expiring`, default 30 days) and renders a renewal banner; the Guest Ashbe, Marketplace, and CommuteMate sidebar entries show unread-count badges from fetch polling. There is no background notification dispatcher, email/SMS/push delivery, central notification inbox, or preference center.
-  * Central notification dispatcher: email, in-app bell notification, and SMS.
-  * Configurable triggers: bill generation, due date approaching, overdue payment, visitor arrival, parcel received, ticket status change, AGM notice.
-  * User-level notification preference center (opt-in / mute non-critical alerts).
+* **18. Smart Notifications and Reminders** `[Assigned: Ibrahim]` `[Implemented]`
+  * **Current:** `/notifications` and `/api/notifications` over `V28__smart_notifications.sql` provide a user-scoped inbox, live sidebar unread badge (`useNotificationBadge`), and per-user preference center (`GET|PUT /api/notifications/preferences`). Real-time triggers in `GuestPassService`, `SharedFacilityService`, and `MaintenanceTicketService`, plus scheduled/on-demand scans (`NotificationReminderJob`, `POST /api/notifications/check-reminders`), generate preference-aware, deduplicated in-app alerts for `UNPAID_BILL`, `UPCOMING_MAINTENANCE`, `BOOKING_CONFIRMATION`, `VISITOR_ARRIVAL`, and `UNRESOLVED_COMPLAINT`. `emailDigest` is persisted as a user preference; external SMTP/SMS/push transport remains future work.
 
 * **19. Building Performance Analytics** `[Partial]`
   * **Current:** The registry displays occupancy counts and rate from `/api/buildings/{id}/occupancy-stats`. Overview is a module launcher, not a performance dashboard. Financial, maintenance, and utilization analytics remain planned.
