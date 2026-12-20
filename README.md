@@ -185,6 +185,7 @@ BariLog/
 - **08. Financial Transparency Dashboard (`/transparency`)**: Building-scoped, read-only resident portal displaying approved monthly/annual income vs. expenditure, sinking & reserve fund balances, anonymized aggregate outstanding dues, 6-month/12-month comparison charts, category breakdowns, and downloadable **PDF** and **Excel (CSV)** statements.
 - **14. Guest Ashbe — Visitor Pre-Approval & Gate Verification (`/guests`)**: Resident visitor pre-approval passes with 3-digit gate verification codes, manager/admin approval & denial, resident cancellation, and security code verification with gate check-in.
 - **15. Parcel & Courier Delivery Register (`/parcels`)**: Security logs parcels at the gate for a flat (courier + optional note); the flat's resident sees a 4-digit pickup code, and security enters that code to mark the parcel collected.
+- **13. Shared Facility Booking (`/facilities`)**: Managers add building facilities (community hall, rooftop garden, BBQ patio, guest parking, other) with capacity, cleaning fee, approval mode and a weekend booking limit. Residents read a monthly slot calendar and book a free slot; active bookings block overlapping slots (including `FULL_DAY`), and managers approve or reject pending requests.
 
 **Out-of-scope modules:** **Community Marketplace** (`/marketplace`, `V16`–`V17`) lets residents post listings, apply, and book; **CommuteMate** (`/commutemate`, `V18`–`V20`) lets residents share rides with seat booking and ride lifecycle tracking. Neither belongs to the 20 core feature areas.
 
@@ -208,7 +209,7 @@ Statuses reflect the current codebase (`main`).
 |                                | **10** | **Work Assignment & SLA Tracking**                  | **Ibrahim** | **Implemented**                                    |
 |                                | 11     | Preventive Maintenance Scheduler                    | —           | Planned                                            |
 |                                | 12     | Repair Vendor & Quotation Management                | —           | Planned                                            |
-|                                | 13     | Shared Facility Booking (Rooftop, Hall)             | **Ilham**   | Planned                                            |
+|                                | 13     | Shared Facility Booking (Rooftop, Hall)             | **Ilham**   | **Implemented**                                    |
 | **D. Security & Community**    | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid**    | **Implemented**                                    |
 |                                | **15** | **Parcel & Courier Delivery Register**              | **Farhan**  | **Implemented**                                    |
 |                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Partial: notices only                              |
@@ -854,3 +855,20 @@ Open `/notifications` for the user-scoped notification inbox and preference cent
   - `UNRESOLVED_COMPLAINT`: Real-time alerts for ticket assignments, escalations, and overdue SLA reminders.
 - **User Preference Center**: `GET|PUT /api/notifications/preferences` lets each user enable/disable individual categories and `emailDigest`; `NotificationService.notifyUser` enforces preferences before saving notifications.
 - **Inbox API**: `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`, `PATCH /api/notifications/read-all`, `DELETE /api/notifications/{id}`, and `POST /api/notifications/check-reminders`.
+---
+
+## Shared Facility Booking (Feature 13)
+
+Open `/facilities` as a resident or manager/admin. Managers create facilities per building with a type (`ROOFTOP_GARDEN`, `COMMUNITY_HALL`, `BBQ_PATIO`, `GUEST_PARKING`, `OTHER`), capacity, cleaning fee, approval mode, weekend booking limit, and active flag. Residents see active facilities of their building, read a monthly calendar of fixed slots (`MORNING`, `AFTERNOON`, `EVENING`, `FULL_DAY`), book a free slot, and cancel their own pending or approved bookings. Active bookings (`PENDING_APPROVAL` / `APPROVED`) block overlapping slots, including `FULL_DAY`, using service checks, a partial unique index, and SQLite insert/update triggers in `V26__shared_facility_booking.sql`. Weekend bookings are limited per resident per building per month. Cleaning fees are stored as a snapshot on the booking; this module does not take an online payment.
+
+| Method | Endpoint | Access |
+| :----- | :------- | :----- |
+| GET | `/api/facilities?buildingId=` | Resident (active only), Manager/Admin (all in managed buildings) |
+| POST | `/api/facilities` | Manager/Admin |
+| PUT | `/api/facilities/{id}` | Manager/Admin of the building |
+| PATCH | `/api/facilities/{id}/active?active=` | Manager/Admin of the building |
+| GET | `/api/facilities/{id}/availability?from=&to=` | Resident/Manager/Admin with building access (max 63 days) |
+| GET | `/api/facilities/bookings` | Resident (own), Manager/Admin (managed buildings) |
+| POST | `/api/facilities/bookings` | Resident |
+| PATCH | `/api/facilities/bookings/{id}/decision` | Manager/Admin (`{"status":"APPROVED"|"REJECTED","note":"..."}`) |
+| PATCH | `/api/facilities/bookings/{id}/cancel` | Booking owner or Manager/Admin |

@@ -8,9 +8,9 @@ This file defines the intended 20-feature product scope. [README.md](README.md) 
 
 **Source review: 2026-12-19.** “Implemented” means code exists for the listed scope; it does not certify runtime behavior or production readiness. “Partial” means a subset exists. “Planned” means the full feature has no dedicated implementation in this checkout. The role responsibilities and feature bullets below describe target requirements unless explicitly marked **Current**.
 
-Current foundations include registration/login, JWT access tokens, refresh cookies, role checks, and user APIs. Active application pages are Overview (`/`), Apartment Registry (`/apartments`), Residency & Tenancy (`/residents`, manager/admin), Resident Directory (`/directory`), Document Repository (`/documents`), Finance & Ledger (`/finance`), Expense & Budget (`/expenses`, manager/admin), Financial Transparency (`/transparency`), Guest Ashbe (`/guests`), Parcel Register (`/parcels`), Community Marketplace (`/marketplace`), and CommuteMate (`/commutemate`). Only Maintenance & SLA and Audit & Analytics are sidebar placeholders. Updates appear after fetches or actions; no live push transport is implemented.
+Current foundations include registration/login, JWT access tokens, refresh cookies, role checks, and user APIs. Active application pages are Overview (`/`), Apartment Registry (`/apartments`), Residency & Tenancy (`/residents`, manager/admin), Resident Directory (`/directory`), Document Repository (`/documents`), Finance & Ledger (`/finance`), Expense & Budget (`/expenses`, manager/admin), Financial Transparency (`/transparency`), Maintenance & SLA (`/maintenance`), Preventive Maintenance (`/preventive-maintenance`), Vendors & Quotations (`/vendors`), Shared Facilities (`/facilities`), Guest Ashbe (`/guests`), Parcel Register (`/parcels`), Incident Reporting (`/incidents`), Community Marketplace (`/marketplace`), and CommuteMate (`/commutemate`). Only Audit & Analytics is a sidebar placeholder. Updates appear after fetches or actions; no live push transport is implemented.
 
-Schema migrations `V1`–`V21` are applied by Flyway at startup; `V14` removed the original rules/notices/complaints/agreements tables when Feature 03 was rebuilt as a file repository (`V15`), so complaints, notices, and maintenance agreements no longer exist as records anywhere in the backend. Building managers and administrators are strictly decoupled from apartment tenancy. Feature 04 provides consent-aware contact responses, contact privacy preferences, and assigned-security building scope.
+Schema migrations `V1`–`V26` are applied by Flyway at startup; `V14` removed the original rules/notices/complaints/agreements tables when Feature 03 was rebuilt as a file repository (`V15`), so complaints, notices, and maintenance agreements no longer exist as records anywhere in the backend. Building managers and administrators are strictly decoupled from apartment tenancy. Feature 04 provides consent-aware contact responses, contact privacy preferences, and assigned-security building scope.
 
 ---
 
@@ -126,11 +126,8 @@ Schema migrations `V1`–`V21` are applied by Flyway at startup; `V14` removed t
   * Multi-quotation submission and comparison workflow for major repair projects.
   * Storage of vendor contracts, warranty certificates, and work completion sign-offs.
 
-* **13. Shared Facility Booking** `[Assigned: Ilham]` `[Planned]`
-  * **Current:** Claimed by Ilham on 2026-12-19; implementation has not started.
-  * Reservation engine for shared resources: rooftop garden, community hall, BBQ patio, guest parking slots.
-  * Slot availability calendar, capacity caps, booking rules (e.g., max 1 weekend booking per month), and cleaning fee charges.
-  * Instant or manager-approved booking workflow preventing double bookings.
+* **13. Shared Facility Booking** `[Assigned: Ilham]` `[Implemented]`
+  * **Current:** `/facilities` and `/api/facilities` over `V26__shared_facility_booking.sql`. Managers/admins maintain building-scoped facilities (`ROOFTOP_GARDEN`, `COMMUNITY_HALL`, `BBQ_PATIO`, `GUEST_PARKING`, `OTHER`) with capacity, cleaning fee, active flag, a per-resident monthly weekend booking limit, and either instant approval or manager approval. Residents see only active facilities of their building, read a monthly availability calendar in fixed daily slots (`MORNING`, `AFTERNOON`, `EVENING`, `FULL_DAY`), book a slot with a guest count up to the capacity, and cancel their own pending or approved bookings. Managers see all bookings in managed buildings, approve or reject pending requests, cancel active bookings, and edit or deactivate facilities. Active (`PENDING_APPROVAL`/`APPROVED`) bookings block overlapping slots in the service and through a partial unique index plus SQLite insert/update triggers, so a slot cannot be double-booked; `FULL_DAY` conflicts with every other slot. The cleaning fee is captured on each booking as a snapshot; no online payment is taken by this feature. Cross-building isolation reuses `DirectoryAccessService`.
 
 ---
 
