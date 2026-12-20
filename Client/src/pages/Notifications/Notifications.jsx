@@ -51,7 +51,7 @@ const Pill = ({ tone = 'neutral', children }) => {
     neutral: { color: 'var(--text-secondary)', bg: 'var(--bg-subtle)', border: 'var(--border-hairline)' },
   };
   const t = tones[tone] || tones.neutral;
-  return <span style={{ ...styles.pill, color: t.color, backgroundColor: t.bg, borderColor: t.border }}>{children}</span>;
+  return <span style={{ ...styles.pill, color: t.color, backgroundColor: t.bg, border: `1px solid ${t.border}` }}>{children}</span>;
 };
 
 const formatDateTime = (value) => {
@@ -316,8 +316,8 @@ export const Notifications = () => {
                     key={n.id}
                     style={{
                       ...styles.card,
-                      borderLeft: n.read ? '1px solid var(--border-hairline)' : '3px solid var(--brand-primary)',
-                      backgroundColor: n.read ? 'var(--bg-surface)' : 'var(--bg-subtle)',
+                      border: n.read ? '1px solid var(--border-hairline)' : '1px solid var(--brand-primary)',
+                      backgroundColor: n.read ? 'var(--bg-surface)' : 'var(--brand-tint)',
                     }}
                   >
                     <div style={styles.cardTop}>
@@ -420,7 +420,7 @@ const styles = {
   tabBadge: {
     minWidth: '18px', height: '18px', padding: '0 6px', borderRadius: '999px', display: 'inline-flex',
     alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700,
-    color: '#FFFFFF', backgroundColor: 'var(--status-vacant-text)',
+    fontVariantNumeric: 'tabular-nums', color: '#FFFFFF', backgroundColor: 'var(--status-vacant-text)',
   },
   filterBar: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' },
   filterChip: {
@@ -428,7 +428,7 @@ const styles = {
     backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)',
   },
   filterChipActive: {
-    backgroundColor: 'var(--brand-primary)', color: '#FFFFFF', borderColor: 'var(--brand-primary)',
+    backgroundColor: 'var(--brand-primary)', color: '#FFFFFF', border: '1px solid var(--brand-primary)',
   },
   selectInput: {
     padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)',
@@ -436,18 +436,18 @@ const styles = {
   },
   list: { display: 'flex', flexDirection: 'column', gap: '12px' },
   card: {
-    border: '1px solid var(--border-hairline)', borderRadius: '10px', padding: '16px 18px',
+    borderRadius: '10px', padding: '16px 18px',
     display: 'flex', flexDirection: 'column', gap: '8px',
   },
   cardTop: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' },
   pillRow: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' },
-  timestamp: { fontSize: '12px', color: 'var(--text-muted)' },
+  timestamp: { fontSize: '12px', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' },
   cardTitle: { fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' },
   cardMsg: { fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.45 },
   subText: { fontSize: '12px', color: 'var(--text-muted)' },
   actionRow: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' },
   pill: {
-    display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: '999px', border: '1px solid',
+    display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: '999px',
     fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
   },
   prefCard: {

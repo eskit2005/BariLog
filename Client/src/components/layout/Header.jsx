@@ -107,6 +107,8 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '16px',
+    minWidth: 0,
+    flex: 1,
   },
   buildingSelectorWrapper: {
     display: 'flex',
@@ -153,9 +155,9 @@ const styles = {
     cursor: 'pointer',
   },
   bellButtonActive: {
-    borderColor: 'var(--brand-primary)',
+    border: '1px solid var(--brand-primary)',
     color: 'var(--brand-primary)',
-    backgroundColor: 'var(--bg-surface)',
+    backgroundColor: 'var(--brand-tint)',
   },
   bellBadge: {
     position: 'absolute',
@@ -169,6 +171,7 @@ const styles = {
     color: '#FFFFFF',
     fontSize: '10.5px',
     fontWeight: 700,
+    fontVariantNumeric: 'tabular-nums',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',

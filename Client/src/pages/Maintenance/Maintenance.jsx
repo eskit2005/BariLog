@@ -98,7 +98,7 @@ const Pill = ({ tone = 'neutral', children }) => {
     neutral: { color: 'var(--text-secondary)', bg: 'var(--bg-subtle)', border: 'var(--border-hairline)' },
   };
   const t = tones[tone] || tones.neutral;
-  return <span style={{ ...styles.pill, color: t.color, backgroundColor: t.bg, borderColor: t.border }}>{children}</span>;
+  return <span style={{ ...styles.pill, color: t.color, backgroundColor: t.bg, border: `1px solid ${t.border}` }}>{children}</span>;
 };
 
 const TicketPhotos = ({ ticket }) => {
@@ -832,7 +832,7 @@ const styles = {
   tabActive: { color: 'var(--brand-primary)', borderBottom: '2px solid var(--brand-primary)', fontWeight: 600 },
   tabBadge: {
     minWidth: '18px', height: '18px', padding: '0 5px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center',
-    justifyContent: 'center', fontSize: '11px', fontWeight: 700, color: '#FFFFFF', backgroundColor: 'var(--status-vacant-text)',
+    justifyContent: 'center', fontSize: '11px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: '#FFFFFF', backgroundColor: 'var(--status-vacant-text)',
   },
   list: { display: 'flex', flexDirection: 'column', gap: '12px' },
   card: {
@@ -841,7 +841,7 @@ const styles = {
   },
   cardTop: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' },
   pillRow: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' },
-  ticketId: { fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' },
+  ticketId: { fontSize: '12px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' },
   cardTitle: { fontSize: '16px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' },
   description: { fontSize: '13.5px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' },
   metaRow: {
@@ -858,7 +858,7 @@ const styles = {
   photoThumb: { width: '110px', height: '82px', objectFit: 'cover', display: 'block' },
   actionRow: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginTop: '4px' },
   pill: {
-    display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: '999px', border: '1px solid',
+    display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: '999px',
     fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap',
   },
   empty: {
