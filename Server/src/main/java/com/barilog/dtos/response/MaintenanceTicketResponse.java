@@ -35,5 +35,13 @@ public class MaintenanceTicketResponse {
     private String closedByName;
     private Instant reopenedAt;
     private Integer reopenedCount;
+    private Instant slaDeadline;
+    private Instant assignedAt;
+    private Boolean escalated;
+    private Instant escalatedAt;
+    private Integer escalationLevel;
+    private String escalationNote;
+    private boolean overdue;
+    private Long slaHoursRemaining;
     private List<MaintenancePhotoResponse> photos;
 }

@@ -85,6 +85,25 @@ public class MaintenanceTicket {
     @Column(name = "reopened_count", nullable = false)
     private Integer reopenedCount = 0;
 
+    /** SLA target completion deadline (Feature 10). */
+    @Column(name = "sla_deadline")
+    private Instant slaDeadline;
+
+    @Column(name = "assigned_at")
+    private Instant assignedAt;
+
+    @Column(name = "escalated", nullable = false)
+    private Boolean escalated = false;
+
+    @Column(name = "escalated_at")
+    private Instant escalatedAt;
+
+    @Column(name = "escalation_level", nullable = false)
+    private Integer escalationLevel = 0;
+
+    @Column(name = "escalation_note", length = 500)
+    private String escalationNote;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;

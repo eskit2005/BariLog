@@ -1,5 +1,6 @@
 package com.barilog.controllers;
 
+import com.barilog.dtos.request.MaintenanceSlaRequest;
 import com.barilog.dtos.request.MaintenanceStatusRequest;
 import com.barilog.dtos.request.MaintenanceTicketRequest;
 import com.barilog.dtos.response.MaintenancePhotoResponse;
@@ -20,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Maintenance Complaint and Ticketing System (Feature 09).
@@ -37,8 +39,10 @@ public class MaintenanceController {
 
     @GetMapping("/tickets")
     @PreAuthorize("hasAnyRole('RESIDENT', 'MANAGER', 'ADMIN', 'STAFF')")
-    public ResponseEntity<List<MaintenanceTicketResponse>> listTickets() {
-        return ResponseEntity.ok(ticketService.listTickets());
+    public ResponseEntity<List<MaintenanceTicketResponse>> listTickets(
+            @RequestParam(defaultValue = "false") boolean overdueOnly,
+            @RequestParam(defaultValue = "false") boolean escalatedOnly) {
+        return ResponseEntity.ok(ticketService.listTickets(overdueOnly, escalatedOnly));
     }
 
     @PostMapping("/tickets")
@@ -59,6 +63,29 @@ public class MaintenanceController {
             @PathVariable Long id,
             @Valid @RequestBody MaintenanceStatusRequest request) {
         return ResponseEntity.ok(ticketService.updateStatus(id, request));
+    }
+
+    @PatchMapping("/tickets/{id}/sla")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ResponseEntity<MaintenanceTicketResponse> updateSlaDeadline(
+            @PathVariable Long id,
+            @Valid @RequestBody MaintenanceSlaRequest request) {
+        return ResponseEntity.ok(ticketService.updateSlaDeadline(id, request.getSlaDeadline()));
+    }
+
+    @PostMapping("/tickets/{id}/escalate")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ResponseEntity<MaintenanceTicketResponse> escalateTicket(
+            @PathVariable Long id,
+            @RequestBody(required = false) MaintenanceSlaRequest request) {
+        String note = request != null ? request.getNote() : null;
+        return ResponseEntity.ok(ticketService.escalateTicket(id, note));
+    }
+
+    @PostMapping("/tickets/escalate-overdue")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ResponseEntity<Map<String, Integer>> escalateOverdueCritical() {
+        return ResponseEntity.ok(Map.of("escalated", ticketService.escalateOverdueCriticalForManager()));
     }
 
     @PostMapping(value = "/tickets/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

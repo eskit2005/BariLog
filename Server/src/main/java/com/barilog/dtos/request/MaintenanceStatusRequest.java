@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.time.Instant;
+
 @Data
 public class MaintenanceStatusRequest {
 
@@ -16,4 +18,7 @@ public class MaintenanceStatusRequest {
 
     /** Required when a manager assigns an OPEN or REOPENED ticket to a staff member. */
     private Long assignedToUserId;
+
+    /** Optional custom SLA deadline when a manager assigns or updates a ticket. */
+    private Instant slaDeadline;
 }

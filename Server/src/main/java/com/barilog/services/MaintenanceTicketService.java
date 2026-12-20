@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -75,6 +77,7 @@ public class MaintenanceTicketService {
     private final BuildingRepository buildingRepository;
     private final UserRepository userRepository;
     private final DirectoryAccessService access;
+    private final NotificationService notificationService;
 
     /** The photo returned for preview or download. */
     public record PhotoData(String fileName, String contentType, byte[] data) {
@@ -86,6 +89,11 @@ public class MaintenanceTicketService {
 
     @Transactional(readOnly = true)
     public List<MaintenanceTicketResponse> listTickets() {
+        return listTickets(false, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MaintenanceTicketResponse> listTickets(boolean overdueOnly, boolean escalatedOnly) {
         User actor = access.currentActor();
         List<MaintenanceTicket> tickets;
 
@@ -104,7 +112,11 @@ public class MaintenanceTicketService {
             throw new AccessDeniedException("Maintenance tickets are not available for your role");
         }
 
-        return tickets.stream().map(this::toResponse).toList();
+        return tickets.stream()
+                .map(this::toResponse)
+                .filter(r -> !overdueOnly || r.isOverdue())
+                .filter(r -> !escalatedOnly || Boolean.TRUE.equals(r.getEscalated()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -148,6 +160,9 @@ public class MaintenanceTicketService {
         ticket.setPriority(request.getPriority());
         ticket.setDescription(description);
         ticket.setStatus(MaintenanceStatus.OPEN);
+        ticket.setSlaDeadline(defaultSlaDeadline(request.getPriority(), Instant.now()));
+        ticket.setEscalated(false);
+        ticket.setEscalationLevel(0);
         ticket.setLocationType(request.getLocationType());
         ticket.setLocationDetails(blankToNull(request.getLocationDetails()));
 
@@ -240,6 +255,16 @@ public class MaintenanceTicketService {
         }
 
         Instant now = Instant.now();
+        if (to == MaintenanceStatus.ASSIGNED) {
+            if (ticket.getAssignedAt() == null) {
+                ticket.setAssignedAt(now);
+            }
+            if (request.getSlaDeadline() != null) {
+                ticket.setSlaDeadline(request.getSlaDeadline());
+            } else if (ticket.getSlaDeadline() == null) {
+                ticket.setSlaDeadline(defaultSlaDeadline(ticket.getPriority(), now));
+            }
+        }
         if (to == MaintenanceStatus.RESOLVED) {
             ticket.setResolvedAt(now);
         } else if (to == MaintenanceStatus.CLOSED) {
@@ -251,11 +276,142 @@ public class MaintenanceTicketService {
             ticket.setResolvedAt(null);
             ticket.setClosedAt(null);
             ticket.setClosedBy(null);
+            if (ticket.getSlaDeadline() == null || now.isAfter(ticket.getSlaDeadline())) {
+                ticket.setSlaDeadline(defaultSlaDeadline(ticket.getPriority(), now));
+            }
         }
 
         ticket.setStatus(to);
         ticket.setStatusNote(blankToNull(request.getNote()));
+        MaintenanceTicket saved = ticketRepository.save(ticket);
+        if (to == MaintenanceStatus.ASSIGNED && saved.getAssignedTo() != null) {
+            notificationService.notifyUser(
+                    saved.getAssignedTo(),
+                    saved.getBuilding(),
+                    NotificationCategory.UNRESOLVED_COMPLAINT,
+                    "New maintenance assignment #" + saved.getId(),
+                    "You were assigned a " + saved.getPriority() + " " + saved.getCategory()
+                            + " ticket in " + saved.getBuilding().getName() + ".",
+                    "/maintenance",
+                    saved.getPriority() == MaintenancePriority.EMERGENCY ? NotificationPriority.URGENT : NotificationPriority.HIGH,
+                    null
+            );
+        }
+        return toResponse(saved);
+    }
+
+    // ---------------------------------------------------------------------
+    // SLA deadline & escalation (Feature 10)
+    // ---------------------------------------------------------------------
+
+    @Transactional
+    public MaintenanceTicketResponse updateSlaDeadline(Long id, Instant slaDeadline) {
+        User actor = access.currentActor();
+        MaintenanceTicket ticket = findTicket(id);
+        if (!isManagement(actor) || !access.canManageBuilding(actor, ticket.getBuilding())) {
+            throw new AccessDeniedException("Only building managers or admins can update SLA deadlines");
+        }
+        if (ticket.getStatus() == MaintenanceStatus.CLOSED) {
+            throw new IllegalArgumentException("Cannot change SLA deadline on a closed ticket");
+        }
+        if (slaDeadline == null) {
+            throw new IllegalArgumentException("SLA deadline is required");
+        }
+        ticket.setSlaDeadline(slaDeadline);
         return toResponse(ticketRepository.save(ticket));
+    }
+
+    @Transactional
+    public MaintenanceTicketResponse escalateTicket(Long id, String note) {
+        User actor = access.currentActor();
+        MaintenanceTicket ticket = findTicket(id);
+        if (!isManagement(actor) || !access.canManageBuilding(actor, ticket.getBuilding())) {
+            throw new AccessDeniedException("Only building managers or admins can escalate tickets");
+        }
+        return toResponse(applyEscalation(ticket, blankToNull(note), "Escalated by " + actor.getName()));
+    }
+
+    @Transactional
+    public int autoEscalateOverdueCriticalTickets() {
+        return escalateOverdueCriticalInTickets(ticketRepository.findByStatusIn(Set.of(
+                MaintenanceStatus.OPEN,
+                MaintenanceStatus.ASSIGNED,
+                MaintenanceStatus.IN_PROGRESS,
+                MaintenanceStatus.REOPENED
+        )));
+    }
+
+    @Transactional
+    public int escalateOverdueCriticalForManager() {
+        User actor = access.currentActor();
+        if (!isManagement(actor)) {
+            throw new AccessDeniedException("Only managers and admins can run escalation checks");
+        }
+        List<Long> buildingIds = access.accessibleBuildings(actor).stream()
+                .filter(b -> access.canManageBuilding(actor, b))
+                .map(Building::getId)
+                .toList();
+        if (buildingIds.isEmpty()) {
+            return 0;
+        }
+        return escalateOverdueCriticalInTickets(
+                ticketRepository.findByBuildingIdInOrderByCreatedAtDescIdDesc(buildingIds)
+        );
+    }
+
+    private int escalateOverdueCriticalInTickets(List<MaintenanceTicket> candidates) {
+        Instant now = Instant.now();
+        int count = 0;
+        for (MaintenanceTicket ticket : candidates) {
+            boolean active = ticket.getStatus() != MaintenanceStatus.RESOLVED
+                    && ticket.getStatus() != MaintenanceStatus.CLOSED;
+            if (active
+                    && ticket.getPriority() == MaintenancePriority.EMERGENCY
+                    && !Boolean.TRUE.equals(ticket.getEscalated())
+                    && ticket.getSlaDeadline() != null
+                    && now.isAfter(ticket.getSlaDeadline())) {
+                applyEscalation(ticket, null, "Auto-escalated: emergency SLA deadline breached");
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private MaintenanceTicket applyEscalation(MaintenanceTicket ticket, String note, String fallbackNote) {
+        if (ticket.getStatus() == MaintenanceStatus.RESOLVED || ticket.getStatus() == MaintenanceStatus.CLOSED) {
+            throw new IllegalArgumentException("Resolved or closed tickets cannot be escalated");
+        }
+        ticket.setEscalated(true);
+        ticket.setEscalatedAt(Instant.now());
+        ticket.setEscalationLevel((ticket.getEscalationLevel() == null ? 0 : ticket.getEscalationLevel()) + 1);
+        ticket.setEscalationNote(note != null ? note : fallbackNote);
+        MaintenanceTicket saved = ticketRepository.save(ticket);
+
+        if (saved.getBuilding().getManager() != null) {
+            notificationService.notifyUser(
+                    saved.getBuilding().getManager(),
+                    saved.getBuilding(),
+                    NotificationCategory.UNRESOLVED_COMPLAINT,
+                    "Escalated ticket #" + saved.getId() + " (" + saved.getPriority() + ")",
+                    saved.getEscalationNote(),
+                    "/maintenance",
+                    NotificationPriority.URGENT,
+                    null
+            );
+        }
+        if (saved.getAssignedTo() != null) {
+            notificationService.notifyUser(
+                    saved.getAssignedTo(),
+                    saved.getBuilding(),
+                    NotificationCategory.UNRESOLVED_COMPLAINT,
+                    "Urgent escalation on ticket #" + saved.getId(),
+                    saved.getEscalationNote(),
+                    "/maintenance",
+                    NotificationPriority.URGENT,
+                    null
+            );
+        }
+        return saved;
     }
 
     // ---------------------------------------------------------------------
@@ -417,6 +573,19 @@ public class MaintenanceTicketService {
         response.setClosedByName(ticket.getClosedBy() != null ? ticket.getClosedBy().getName() : null);
         response.setReopenedAt(ticket.getReopenedAt());
         response.setReopenedCount(ticket.getReopenedCount());
+        Instant effectiveDeadline = ticket.getSlaDeadline() != null
+                ? ticket.getSlaDeadline()
+                : defaultSlaDeadline(ticket.getPriority(), ticket.getCreatedAt() != null ? ticket.getCreatedAt() : Instant.now());
+        response.setSlaDeadline(effectiveDeadline);
+        response.setAssignedAt(ticket.getAssignedAt());
+        response.setEscalated(Boolean.TRUE.equals(ticket.getEscalated()));
+        response.setEscalatedAt(ticket.getEscalatedAt());
+        response.setEscalationLevel(ticket.getEscalationLevel() != null ? ticket.getEscalationLevel() : 0);
+        response.setEscalationNote(ticket.getEscalationNote());
+        boolean active = ticket.getStatus() != MaintenanceStatus.RESOLVED && ticket.getStatus() != MaintenanceStatus.CLOSED;
+        Instant now = Instant.now();
+        response.setOverdue(active && effectiveDeadline != null && now.isAfter(effectiveDeadline));
+        response.setSlaHoursRemaining(effectiveDeadline != null ? Duration.between(now, effectiveDeadline).toHours() : null);
         response.setPhotos(photoRepository.findByTicketIdOrderByIdAsc(ticket.getId()).stream()
                 .map(this::toPhotoResponse)
                 .toList());
@@ -451,6 +620,16 @@ public class MaintenanceTicketService {
             };
         }
         return name.length() > 255 ? name.substring(name.length() - 255) : name;
+    }
+
+    private Instant defaultSlaDeadline(MaintenancePriority priority, Instant from) {
+        long hours = switch (priority != null ? priority : MaintenancePriority.MEDIUM) {
+            case EMERGENCY -> 4L;
+            case HIGH -> 24L;
+            case MEDIUM -> 72L;
+            case LOW -> 120L;
+        };
+        return from.plus(hours, ChronoUnit.HOURS);
     }
 
     private String blankToNull(String value) {
