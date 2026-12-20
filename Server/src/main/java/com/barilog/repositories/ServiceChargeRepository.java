@@ -2,6 +2,7 @@ package com.barilog.repositories;
 
 import com.barilog.entities.ChargePayer;
 import com.barilog.entities.ServiceCharge;
+import com.barilog.entities.ServiceChargeStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -24,4 +25,6 @@ public interface ServiceChargeRepository extends JpaRepository<ServiceCharge, Lo
     List<ServiceCharge> findByApartmentCurrentResidentIdOrderByBillingMonthDesc(Long residentId);
 
     List<ServiceCharge> findByApartmentOwnerIdOrderByBillingMonthDesc(Long ownerId);
+
+    List<ServiceCharge> findByStatus(ServiceChargeStatus status);
 }

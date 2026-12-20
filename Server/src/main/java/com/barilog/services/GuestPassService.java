@@ -43,6 +43,7 @@ public class GuestPassService {
     private final BuildingSecurityAssignmentRepository securityAssignmentRepository;
     private final DirectoryAccessService access;
     private final GuestPassMapper guestPassMapper;
+    private final NotificationService notificationService;
 
     // ---------------------------------------------------------------------
     // Resident: submit a request
@@ -189,6 +190,17 @@ public class GuestPassService {
         pass.setCheckedInBy(guard);
         pass.setCheckedInAt(Instant.now());
         guestPassRepository.save(pass);
+
+        notificationService.notifyUser(
+                pass.getResident(),
+                pass.getBuilding(),
+                NotificationCategory.VISITOR_ARRIVAL,
+                "Visitor arrived: " + pass.getGuestName(),
+                pass.getGuestName() + " has checked in at the gate for Unit " + pass.getUnitNumberSnapshot() + ".",
+                "/guests",
+                NotificationPriority.NORMAL,
+                null
+        );
 
         Integer floorNumber = pass.getApartment().getFloor() != null
                 ? pass.getApartment().getFloor().getFloorNumber()

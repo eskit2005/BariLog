@@ -55,6 +55,7 @@ public class SharedFacilityService {
     private final FacilityBookingRepository bookingRepository;
     private final BuildingRepository buildingRepository;
     private final DirectoryAccessService access;
+    private final NotificationService notificationService;
 
     // ---------------------------------------------------------------------
     // Facilities
@@ -281,7 +282,20 @@ public class SharedFacilityService {
         booking.setStatus(Boolean.TRUE.equals(facility.getRequiresApproval())
                 ? FacilityBookingStatus.PENDING_APPROVAL
                 : FacilityBookingStatus.APPROVED);
-        return toBookingResponse(bookingRepository.save(booking));
+        FacilityBooking saved = bookingRepository.save(booking);
+        if (saved.getStatus() == FacilityBookingStatus.APPROVED) {
+            notificationService.notifyUser(
+                    actor,
+                    facility.getBuilding(),
+                    NotificationCategory.BOOKING_CONFIRMATION,
+                    "Booking confirmed: " + facility.getName(),
+                    "Your reservation for " + facility.getName() + " on " + date + " (" + slot + ") is confirmed.",
+                    "/facilities",
+                    NotificationPriority.NORMAL,
+                    null
+            );
+        }
+        return toBookingResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -333,7 +347,20 @@ public class SharedFacilityService {
         booking.setDecisionNote(blankToNull(request.getNote()));
         booking.setDecidedBy(actor);
         booking.setDecidedAt(Instant.now());
-        return toBookingResponse(bookingRepository.save(booking));
+        FacilityBooking saved = bookingRepository.save(booking);
+        notificationService.notifyUser(
+                saved.getBookedBy(),
+                saved.getFacility().getBuilding(),
+                NotificationCategory.BOOKING_CONFIRMATION,
+                "Facility booking " + (target == FacilityBookingStatus.APPROVED ? "approved" : "rejected")
+                        + ": " + saved.getFacility().getName(),
+                "Your booking for " + saved.getFacility().getName() + " on " + saved.getBookingDate()
+                        + " (" + saved.getSlot() + ") was " + target.name().toLowerCase() + ".",
+                "/facilities",
+                target == FacilityBookingStatus.APPROVED ? NotificationPriority.NORMAL : NotificationPriority.HIGH,
+                null
+        );
+        return toBookingResponse(saved);
     }
 
     @Transactional
