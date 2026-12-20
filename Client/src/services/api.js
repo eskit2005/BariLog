@@ -406,8 +406,14 @@ export const verifyGuestCode = (code) =>
     body: JSON.stringify({ code }),
   });
 
-// ----------------- Maintenance Tickets API (Feature 09) -----------------
-export const getMaintenanceTickets = () => apiFetch('/maintenance/tickets');
+// ----------------- Maintenance Tickets & SLA API (Features 09 & 10) -----------------
+export const getMaintenanceTickets = ({ overdueOnly = false, escalatedOnly = false } = {}) => {
+  const params = new URLSearchParams();
+  if (overdueOnly) params.set('overdueOnly', 'true');
+  if (escalatedOnly) params.set('escalatedOnly', 'true');
+  const qs = params.toString();
+  return apiFetch(`/maintenance/tickets${qs ? `?${qs}` : ''}`);
+};
 
 export const createMaintenanceTicket = (payload) =>
   apiFetch('/maintenance/tickets', {
@@ -436,6 +442,21 @@ export const fetchMaintenancePhoto = (ticketId, photoId) =>
   apiDownload(`/maintenance/tickets/${ticketId}/photos/${photoId}?inline=true`, 'photo');
 
 export const getMaintenanceStaff = () => apiFetch('/maintenance/staff');
+
+export const updateMaintenanceTicketSla = (id, slaDeadline) =>
+  apiFetch(`/maintenance/tickets/${id}/sla`, {
+    method: 'PATCH',
+    body: JSON.stringify({ slaDeadline }),
+  });
+
+export const escalateMaintenanceTicket = (id, note) =>
+  apiFetch(`/maintenance/tickets/${id}/escalate`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  });
+
+export const escalateOverdueTickets = () =>
+  apiFetch('/maintenance/tickets/escalate-overdue', { method: 'POST' });
 
 // ----------------- Parcel Register API (Feature 15 - parcels & deliveries) -----------------
 export const getParcels = () => apiFetch('/parcels');
@@ -964,3 +985,34 @@ export const decideFacilityBooking = (id, payload) =>
 
 export const cancelFacilityBooking = (id) =>
   apiFetch(`/facilities/bookings/${id}/cancel`, { method: 'PATCH' });
+
+// ----------------- Smart Notifications & Reminders API (Feature 18) -----------------
+export const getNotifications = ({ unreadOnly = false, category } = {}) => {
+  const params = new URLSearchParams();
+  if (unreadOnly) params.set('unreadOnly', 'true');
+  if (category) params.set('category', category);
+  const qs = params.toString();
+  return apiFetch(`/notifications${qs ? `?${qs}` : ''}`);
+};
+
+export const getUnreadNotificationCount = () => apiFetch('/notifications/unread-count');
+
+export const markNotificationRead = (id) =>
+  apiFetch(`/notifications/${id}/read`, { method: 'PATCH' });
+
+export const markAllNotificationsRead = () =>
+  apiFetch('/notifications/read-all', { method: 'PATCH' });
+
+export const deleteNotification = (id) =>
+  apiFetch(`/notifications/${id}`, { method: 'DELETE' });
+
+export const getNotificationPreferences = () => apiFetch('/notifications/preferences');
+
+export const updateNotificationPreferences = (payload) =>
+  apiFetch('/notifications/preferences', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const checkSmartReminders = () =>
+  apiFetch('/notifications/check-reminders', { method: 'POST' });

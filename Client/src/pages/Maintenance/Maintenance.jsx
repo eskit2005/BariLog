@@ -12,12 +12,18 @@ import {
   RotateCcw,
   Lock,
   Trash2,
+  AlertTriangle,
+  ShieldAlert,
+  CalendarClock,
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import {
   getMaintenanceTickets,
   createMaintenanceTicket,
   updateMaintenanceTicketStatus,
+  updateMaintenanceTicketSla,
+  escalateMaintenanceTicket,
+  escalateOverdueTickets,
   deleteMaintenanceTicket,
   uploadMaintenancePhoto,
   fetchMaintenancePhoto,
@@ -38,6 +44,24 @@ const formatDateTime = (value) => {
   if (!value) return '—';
   const d = new Date(value);
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+const toDateTimeLocalValue = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const formatSlaLabel = (t) => {
+  if (!t.slaDeadline || t.status === 'RESOLVED' || t.status === 'CLOSED') return null;
+  if (t.overdue) {
+    const hrs = Math.abs(t.slaHoursRemaining ?? 0);
+    return { text: `Overdue ${hrs > 0 ? `by ${hrs}h` : 'now'}`, tone: 'red' };
+  }
+  const hrs = t.slaHoursRemaining ?? 0;
+  return { text: `SLA ${hrs}h left`, tone: hrs <= 6 ? 'amber' : 'blue' };
 };
 
 const CATEGORY = {
@@ -290,6 +314,8 @@ export const Maintenance = () => {
   const [filter, setFilter] = useState('ALL');
   const [showCreate, setShowCreate] = useState(false);
   const [assignees, setAssignees] = useState({});
+  const [slaInputs, setSlaInputs] = useState({});
+  const [slaBanner, setSlaBanner] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -319,15 +345,68 @@ export const Maintenance = () => {
   const changeStatus = async (ticket, status, assignedToUserId) => {
     setBusyId(ticket.id);
     setError('');
+    setSlaBanner('');
     try {
       const payload = { status };
       if (assignedToUserId != null) payload.assignedToUserId = Number(assignedToUserId);
+      if (status === 'ASSIGNED' && slaInputs[ticket.id]) {
+        payload.slaDeadline = new Date(slaInputs[ticket.id]).toISOString();
+      }
       await updateMaintenanceTicketStatus(ticket.id, payload);
       await load();
     } catch (err) {
       setError(err.message || 'Could not update the ticket');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleSaveSla = async (ticket) => {
+    const raw = slaInputs[ticket.id];
+    if (!raw) return;
+    setBusyId(ticket.id);
+    setError('');
+    try {
+      await updateMaintenanceTicketSla(ticket.id, new Date(raw).toISOString());
+      setSlaBanner(`Updated SLA deadline for ticket #${ticket.id}.`);
+      await load();
+    } catch (err) {
+      setError(err.message || 'Could not update SLA deadline');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleEscalate = async (ticket) => {
+    const note = window.prompt('Optional escalation note:', ticket.escalationNote || 'SLA attention required');
+    if (note === null) return;
+    setBusyId(ticket.id);
+    setError('');
+    try {
+      await escalateMaintenanceTicket(ticket.id, note);
+      setSlaBanner(`Ticket #${ticket.id} escalated.`);
+      await load();
+    } catch (err) {
+      setError(err.message || 'Could not escalate ticket');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAutoEscalate = async () => {
+    setError('');
+    setSlaBanner('');
+    try {
+      const res = await escalateOverdueTickets();
+      const count = res?.escalated ?? 0;
+      setSlaBanner(
+        count > 0
+          ? `Escalated ${count} overdue emergency ticket${count > 1 ? 's' : ''}.`
+          : 'No unescalated overdue emergency tickets found.'
+      );
+      await load();
+    } catch (err) {
+      setError(err.message || 'Escalation check failed');
     }
   };
 
@@ -350,9 +429,19 @@ export const Maintenance = () => {
     { key: 'OPEN', label: 'Open', test: (t) => t.status === 'OPEN' || t.status === 'REOPENED' },
     { key: 'ASSIGNED', label: 'Assigned', test: (t) => t.status === 'ASSIGNED' },
     { key: 'IN_PROGRESS', label: 'In Progress', test: (t) => t.status === 'IN_PROGRESS' },
+    { key: 'OVERDUE', label: 'Overdue SLA', test: (t) => Boolean(t.overdue) },
+    { key: 'ESCALATED', label: 'Escalated', test: (t) => Boolean(t.escalated) },
     { key: 'RESOLVED', label: 'Resolved', test: (t) => t.status === 'RESOLVED' },
     { key: 'CLOSED', label: 'Closed', test: (t) => t.status === 'CLOSED' },
   ], []);
+
+  const slaSummary = useMemo(() => {
+    const active = tickets.filter((t) => t.status !== 'RESOLVED' && t.status !== 'CLOSED');
+    const overdue = active.filter((t) => t.overdue).length;
+    const escalated = active.filter((t) => t.escalated).length;
+    const onTime = active.length - overdue;
+    return { active: active.length, overdue, escalated, onTime };
+  }, [tickets]);
 
   const activeFilter = filters.find((f) => f.key === filter) || filters[0];
   const visible = tickets.filter(activeFilter.test);
@@ -394,6 +483,8 @@ export const Maintenance = () => {
 
     const buttons = [];
     if (isManager) {
+      const isActiveTicket = t.status !== 'RESOLVED' && t.status !== 'CLOSED';
+      const slaVal = slaInputs[t.id] ?? toDateTimeLocalValue(t.slaDeadline);
       if (t.status === 'OPEN' || t.status === 'REOPENED') {
         buttons.push(
           <button key="assign" disabled={busy || !assignValue} style={styles.primaryBtn}
@@ -447,6 +538,33 @@ export const Maintenance = () => {
           <button key="delete" disabled={busy} style={styles.secondaryBtn}
             onClick={() => handleDelete(t)}>
             <Trash2 size={15} /> Delete
+          </button>
+        );
+      }
+      if (isActiveTicket) {
+        buttons.push(
+          <input
+            key="slaInput"
+            type="datetime-local"
+            value={slaVal}
+            onChange={(e) => setSlaInputs({ ...slaInputs, [t.id]: e.target.value })}
+            style={styles.smallInput}
+            aria-label="SLA deadline"
+            title="Set SLA deadline"
+          />
+        );
+        if (slaInputs[t.id]) {
+          buttons.push(
+            <button key="saveSla" disabled={busy} style={styles.secondaryBtn}
+              onClick={() => handleSaveSla(t)}>
+              <CalendarClock size={15} /> Save SLA
+            </button>
+          );
+        }
+        buttons.push(
+          <button key="escalate" disabled={busy} style={styles.dangerOutlineBtn}
+            onClick={() => handleEscalate(t)}>
+            <ShieldAlert size={15} /> {t.escalated ? 'Re-escalate' : 'Escalate'}
           </button>
         );
       }
@@ -508,12 +626,44 @@ export const Maintenance = () => {
           <h1 style={styles.pageTitle}>Maintenance &amp; SLA</h1>
           <p style={styles.pageSubtitle}>{subtitle}</p>
         </div>
-        {isResident && (
-          <button onClick={() => setShowCreate(true)} style={styles.primaryBtn}>
-            <Plus size={16} /> Raise Complaint
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {isManager && (
+            <button onClick={handleAutoEscalate} style={styles.secondaryBtn}>
+              <ShieldAlert size={16} /> Check &amp; Escalate Overdue
+            </button>
+          )}
+          {isResident && (
+            <button onClick={() => setShowCreate(true)} style={styles.primaryBtn}>
+              <Plus size={16} /> Raise Complaint
+            </button>
+          )}
+        </div>
       </div>
+
+      <div style={styles.kpiGrid}>
+        <div style={styles.kpiCard}>
+          <span style={styles.kpiLabel}>Active Tickets</span>
+          <span style={styles.kpiValue}>{slaSummary.active}</span>
+        </div>
+        <div style={styles.kpiCard}>
+          <span style={styles.kpiLabel}>Within SLA</span>
+          <span style={{ ...styles.kpiValue, color: 'var(--status-occupied-text)' }}>{slaSummary.onTime}</span>
+        </div>
+        <div style={styles.kpiCard}>
+          <span style={styles.kpiLabel}>Overdue SLA</span>
+          <span style={{ ...styles.kpiValue, color: slaSummary.overdue > 0 ? 'var(--status-vacant-text)' : 'var(--text-primary)' }}>
+            {slaSummary.overdue}
+          </span>
+        </div>
+        <div style={styles.kpiCard}>
+          <span style={styles.kpiLabel}>Escalated</span>
+          <span style={{ ...styles.kpiValue, color: slaSummary.escalated > 0 ? 'var(--status-pending-text)' : 'var(--text-primary)' }}>
+            {slaSummary.escalated}
+          </span>
+        </div>
+      </div>
+
+      {slaBanner && <div style={styles.infoBanner}>{slaBanner}</div>}
 
       <div style={styles.tabBar}>
         {filters.map((f) => {
@@ -548,6 +698,13 @@ export const Maintenance = () => {
                   <Pill tone={STATUS[t.status]?.tone}>{STATUS[t.status]?.label || t.status}</Pill>
                   <Pill tone={PRIORITY[t.priority]?.tone}>{PRIORITY[t.priority]?.label || t.priority} priority</Pill>
                   <Pill>{CATEGORY[t.category] || t.category}</Pill>
+                  {(() => {
+                    const sla = formatSlaLabel(t);
+                    return sla ? <Pill tone={sla.tone}>{sla.text}</Pill> : null;
+                  })()}
+                  {t.escalated && (
+                    <Pill tone="red">Escalated{t.escalationLevel > 1 ? ` L${t.escalationLevel}` : ''}</Pill>
+                  )}
                   {t.reopenedCount > 0 && <Pill tone="red">Reopened {t.reopenedCount}×</Pill>}
                 </div>
                 <span style={styles.ticketId}>#{t.id}</span>
@@ -576,7 +733,24 @@ export const Maintenance = () => {
               </div>
 
               {t.assignedToName && (
-                <div style={styles.subText}>Assigned to {t.assignedToName}</div>
+                <div style={styles.subText}>
+                  Assigned to {t.assignedToName}
+                  {t.assignedAt ? ` · ${formatDateTime(t.assignedAt)}` : ''}
+                </div>
+              )}
+              {t.slaDeadline && (
+                <div style={styles.subText}>
+                  <CalendarClock size={13} /> SLA Deadline: {formatDateTime(t.slaDeadline)}
+                </div>
+              )}
+              {t.escalated && (
+                <div style={styles.escalationBox}>
+                  <AlertTriangle size={14} />
+                  <span>
+                    Escalated{t.escalatedAt ? ` (${formatDateTime(t.escalatedAt)})` : ''}
+                    {t.escalationNote ? `: ${t.escalationNote}` : ''}
+                  </span>
+                </div>
               )}
               {t.statusNote && (
                 <div style={styles.note}>Note: {t.statusNote}</div>
@@ -623,6 +797,28 @@ const styles = {
   secondaryBtn: {
     display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: 'var(--bg-surface)',
     color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '8px', fontWeight: 600, fontSize: '13px',
+  },
+  dangerOutlineBtn: {
+    display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: 'var(--status-vacant-bg)',
+    color: 'var(--status-vacant-text)', border: '1px solid var(--status-vacant-border)', borderRadius: '8px', fontWeight: 600, fontSize: '13px',
+  },
+  kpiGrid: {
+    display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px',
+  },
+  kpiCard: {
+    backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: '10px',
+    padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '4px',
+  },
+  kpiLabel: { fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' },
+  kpiValue: { fontSize: '22px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' },
+  infoBanner: {
+    padding: '10px 14px', borderRadius: '8px', backgroundColor: 'var(--status-rented-bg)',
+    border: '1px solid var(--status-rented-border)', color: 'var(--status-rented-text)', fontSize: '13px', fontWeight: 500,
+  },
+  escalationBox: {
+    display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 500,
+    color: 'var(--status-vacant-text)', backgroundColor: 'var(--status-vacant-bg)',
+    border: '1px solid var(--status-vacant-border)', padding: '8px 10px', borderRadius: '8px',
   },
   smallInput: {
     padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', fontSize: '13px',
