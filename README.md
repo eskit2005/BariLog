@@ -877,7 +877,7 @@ Open `/facilities` as a resident or manager/admin. Managers create facilities pe
 
 ## Notices, Polls & Community Decisions (Feature 16)
 
-Open `/community` as a resident, manager or admin. This feature ships in parts; the noticeboard is live now.
+Open `/community` as a resident, manager or admin. The page has three sections: Noticeboard, Polls, and AGM & Resolutions.
 
 - **Noticeboard**: Managers/admins publish a notice for a building they manage with a category (`URGENT`, `GENERAL`, `AGM`, `SOCIAL`), a title, a body, and an optional expiry time. They can edit, archive, and restore notices and see the read count.
 - **Resident view**: Residents see non-archived, non-expired notices of their buildings, filter by category, and mark a notice as read. Each resident has one read receipt per notice.

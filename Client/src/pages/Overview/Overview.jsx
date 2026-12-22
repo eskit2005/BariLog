@@ -100,9 +100,9 @@ export const Overview = () => {
       ready: true,
     },
     {
-      title: 'Notices & Polls',
-      feature: 'Feature 16 (Notices live)',
-      desc: 'Managers publish urgent, general, AGM and social notices for their building. Residents read them and confirm with a read receipt.',
+      title: 'Notices, Polls & Decisions',
+      feature: 'Feature 16 (Active)',
+      desc: 'Managers publish building notices, create resident polls, and record AGM minutes and binding resolutions. Residents confirm notices, vote once, and confirm they read each resolution.',
       icon: Megaphone,
       path: '/community',
       ready: true,
