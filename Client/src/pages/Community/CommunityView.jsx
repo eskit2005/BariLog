@@ -8,6 +8,7 @@ import {
 } from '../../services/api';
 import { modalStyles } from '../../components/modals/CreateBuildingModal';
 import PollsSection from './PollsSection';
+import DecisionsSection from './DecisionsSection';
 
 /* =============================================================================
    Notices, Polls, and Community Decisions (Feature 16) — Chunk 1: Notices.
@@ -310,6 +311,7 @@ export const CommunityView = () => {
       )}
       </>)}
       {section === 'polls' && <PollsSection />}
+      {section === 'decisions' && <DecisionsSection />}
     </div>
   );
 };

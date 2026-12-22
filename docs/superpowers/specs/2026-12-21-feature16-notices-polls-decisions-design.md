@@ -40,13 +40,13 @@ starts at migration `V29`.
   - `PATCH /api/notices/{id}/restore`
   - `PATCH /api/notices/{id}/read`
 
-## Chunk 2 — Polls (planned)
+## Chunk 2 — Polls
 
 - Manager creates a poll for a building with a question, 2+ options, and an
   end date. One vote per resident account. Residents see their building's open
   and closed polls; results show after the poll closes (managers always see them).
 
-## Chunk 3 — AGM Minutes and Resolutions (planned)
+## Chunk 3 — AGM Minutes and Resolutions
 
 - Manager uploads minutes (text) and records binding resolutions per building.
   Residents view them and confirm they read the resolution.

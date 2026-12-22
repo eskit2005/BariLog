@@ -1048,3 +1048,18 @@ export const createPoll = (payload) =>
   apiFetch('/polls', { method: 'POST', body: JSON.stringify(payload) });
 export const votePoll = (id, optionId) =>
   apiFetch(`/polls/${id}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) });
+
+// ---- Feature 16: AGM Minutes and Resolutions ----
+export const getDecisions = (params = {}) => {
+  const qs = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+  ).toString();
+  return apiFetch(`/decisions${qs ? `?${qs}` : ''}`);
+};
+export const getDecision = (id) => apiFetch(`/decisions/${id}`);
+export const createDecision = (payload) =>
+  apiFetch('/decisions', { method: 'POST', body: JSON.stringify(payload) });
+export const updateDecision = (id, payload) =>
+  apiFetch(`/decisions/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+export const markDecisionRead = (id) =>
+  apiFetch(`/decisions/${id}/read`, { method: 'PATCH' });

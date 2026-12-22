@@ -1,6 +1,6 @@
 # Feature 16 Chunk 3 — AGM Minutes and Resolutions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a building archive of AGM minutes and binding resolutions. Managers/admins record them; residents read and confirm they have read each resolution.
 
@@ -50,11 +50,11 @@
 - Endpoints: `GET /api/decisions?buildingId=`, `GET /api/decisions/{id}`, `POST /api/decisions`, `PUT /api/decisions/{id}`, `PATCH /api/decisions/{id}/read`.
 
 Steps:
-- [ ] Step 1: Write failing MockMvc test `DecisionsApiTest` covering roles, validation, isolation, edit, and read confirmations.
-- [ ] Step 2: Run `./mvnw test -Dtest=DecisionsApiTest` and confirm failure.
-- [ ] Step 3: Implement schema, entities, repositories, DTOs, service, controller.
-- [ ] Step 4: Run `./mvnw test -Dtest=DecisionsApiTest` and confirm pass.
-- [ ] Step 5: Commit.
+- [x] Step 1: Write failing MockMvc test `DecisionsApiTest` covering roles, validation, isolation, edit, and read confirmations.
+- [x] Step 2: Run `./mvnw test -Dtest=DecisionsApiTest` and confirm failure.
+- [x] Step 3: Implement schema, entities, repositories, DTOs, service, controller.
+- [x] Step 4: Run `./mvnw test -Dtest=DecisionsApiTest` and confirm pass.
+- [x] Step 5: Commit.
 
 ### Task 2: Client decisions UI
 
@@ -63,8 +63,8 @@ Steps:
 - Modify: `Client/src/services/api.js`, `Client/src/pages/Community/CommunityView.jsx`
 
 Steps:
-- [ ] Step 1: Add `getDecisions`, `createDecision`, `updateDecision`, `markDecisionRead` helpers to `api.js`.
-- [ ] Step 2: Build `DecisionsSection` with manager create/edit modal, resident read confirmation, and read counts.
-- [ ] Step 3: Add AGM & Resolutions tab to `CommunityView`.
-- [ ] Step 4: Run `npm run build` in `Client/` and confirm pass.
-- [ ] Step 5: Update `README.md` and `FEATURES.md`, mark Feature 16 implemented, then commit.
+- [x] Step 1: Add `getDecisions`, `createDecision`, `updateDecision`, `markDecisionRead` helpers to `api.js`.
+- [x] Step 2: Build `DecisionsSection` with manager create/edit modal, resident read confirmation, and read counts.
+- [x] Step 3: Add AGM & Resolutions tab to `CommunityView`.
+- [x] Step 4: Run `npm run build` in `Client/` and confirm pass.
+- [x] Step 5: Update `README.md` and `FEATURES.md`, mark Feature 16 implemented, then commit.

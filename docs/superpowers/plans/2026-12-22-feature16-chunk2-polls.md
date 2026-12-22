@@ -1,6 +1,6 @@
 # Feature 16 Chunk 2 — Polls Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add building resident polls with manager creation, one vote per resident, and results hidden from residents until the poll closes.
 
@@ -49,11 +49,11 @@
 - Endpoints: `GET /api/polls?buildingId=`, `GET /api/polls/{id}`, `POST /api/polls`, `POST /api/polls/{id}/vote`.
 
 Steps:
-- [ ] Step 1: Write failing MockMvc test `PollsApiTest` covering roles, validation, isolation, duplicate vote, closed poll, and result visibility.
-- [ ] Step 2: Run `./mvnw test -Dtest=PollsApiTest` and confirm failure.
-- [ ] Step 3: Implement schema, entities, repositories, DTOs, service, controller.
-- [ ] Step 4: Run `./mvnw test -Dtest=PollsApiTest` and confirm pass.
-- [ ] Step 5: Commit.
+- [x] Step 1: Write failing MockMvc test `PollsApiTest` covering roles, validation, isolation, duplicate vote, closed poll, and result visibility.
+- [x] Step 2: Run `./mvnw test -Dtest=PollsApiTest` and confirm failure.
+- [x] Step 3: Implement schema, entities, repositories, DTOs, service, controller.
+- [x] Step 4: Run `./mvnw test -Dtest=PollsApiTest` and confirm pass.
+- [x] Step 5: Commit.
 
 ### Task 2: Client polls UI
 
@@ -62,8 +62,8 @@ Steps:
 - Modify: `Client/src/services/api.js`, `Client/src/pages/Community/CommunityView.jsx`
 
 Steps:
-- [ ] Step 1: Add `getPolls`, `createPoll`, `votePoll` helpers to `api.js`.
-- [ ] Step 2: Build `PollsSection` with list of open/closed polls, manager create modal (question, 2+ options, end date), resident vote buttons, and results when visible.
-- [ ] Step 3: Add section tabs to `CommunityView` so Polls renders beside Noticeboard.
-- [ ] Step 4: Run `npm run build` in `Client/` and confirm pass.
-- [ ] Step 5: Update `README.md` and `FEATURES.md`, then commit.
+- [x] Step 1: Add `getPolls`, `createPoll`, `votePoll` helpers to `api.js`.
+- [x] Step 2: Build `PollsSection` with list of open/closed polls, manager create modal (question, 2+ options, end date), resident vote buttons, and results when visible.
+- [x] Step 3: Add section tabs to `CommunityView` so Polls renders beside Noticeboard.
+- [x] Step 4: Run `npm run build` in `Client/` and confirm pass.
+- [x] Step 5: Update `README.md` and `FEATURES.md`, then commit.
