@@ -212,7 +212,7 @@ Statuses reflect the current codebase (`main`).
 |                                | 13     | Shared Facility Booking (Rooftop, Hall)             | **Ilham**   | **Implemented**                                    |
 | **D. Security & Community**    | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid**    | **Implemented**                                    |
 |                                | **15** | **Parcel & Courier Delivery Register**              | **Farhan**  | **Implemented**                                    |
-|                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Partial: notices only                              |
+|                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Partial: notices board live; polls next            |
 |                                | 17     | Incident & Emergency Incident Broadcast             | **Farhan**  | Partial: reporting + resolve only; alerts via 18   |
 | **E. Intelligence & Audit**    | **18** | **Smart Notifications & Reminders**                 | **Ibrahim** | **Implemented**                                    |
 |                                | 19     | Building Performance Analytics                      | —           | Partial: occupancy statistics only                 |
@@ -872,3 +872,14 @@ Open `/facilities` as a resident or manager/admin. Managers create facilities pe
 | POST | `/api/facilities/bookings` | Resident |
 | PATCH | `/api/facilities/bookings/{id}/decision` | Manager/Admin (`{"status":"APPROVED"|"REJECTED","note":"..."}`) |
 | PATCH | `/api/facilities/bookings/{id}/cancel` | Booking owner or Manager/Admin |
+
+---
+
+## Notices, Polls & Community Decisions (Feature 16)
+
+Open `/community` as a resident, manager or admin. This feature ships in parts; the noticeboard is live now.
+
+- **Noticeboard**: Managers/admins publish a notice for a building they manage with a category (`URGENT`, `GENERAL`, `AGM`, `SOCIAL`), a title, a body, and an optional expiry time. They can edit, archive, and restore notices and see the read count.
+- **Resident view**: Residents see non-archived, non-expired notices of their buildings, filter by category, and mark a notice as read. Each resident has one read receipt per notice.
+- **API**: `GET /api/notices?buildingId=&category=`, `GET /api/notices/{id}`, `POST /api/notices`, `PUT /api/notices/{id}`, `PATCH /api/notices/{id}/archive`, `PATCH /api/notices/{id}/restore`, `PATCH /api/notices/{id}/read`. Schema: `V29__notices.sql`.
+- **Next**: resident polls and AGM minutes/resolutions are planned.

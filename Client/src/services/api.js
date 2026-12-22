@@ -1016,3 +1016,22 @@ export const updateNotificationPreferences = (payload) =>
 
 export const checkSmartReminders = () =>
   apiFetch('/notifications/check-reminders', { method: 'POST' });
+
+// ---- Feature 16: Notices ----
+export const getNotices = (params = {}) => {
+  const qs = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+  ).toString();
+  return apiFetch(`/notices${qs ? `?${qs}` : ''}`);
+};
+export const getNotice = (id) => apiFetch(`/notices/${id}`);
+export const createNotice = (payload) =>
+  apiFetch('/notices', { method: 'POST', body: JSON.stringify(payload) });
+export const updateNotice = (id, payload) =>
+  apiFetch(`/notices/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+export const archiveNotice = (id) =>
+  apiFetch(`/notices/${id}/archive`, { method: 'PATCH' });
+export const restoreNotice = (id) =>
+  apiFetch(`/notices/${id}/restore`, { method: 'PATCH' });
+export const markNoticeRead = (id) =>
+  apiFetch(`/notices/${id}/read`, { method: 'PATCH' });

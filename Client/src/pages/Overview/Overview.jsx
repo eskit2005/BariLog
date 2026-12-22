@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Users, Receipt, Wrench, Shield, ArrowRight, Store, FileText, Landmark, Car, Package, Siren, Calendar } from 'lucide-react';
+import { Building2, Users, Receipt, Wrench, Megaphone, ArrowRight, Store, FileText, Landmark, Car, Package, Siren, Calendar } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
 export const Overview = () => {
@@ -101,11 +101,11 @@ export const Overview = () => {
     },
     {
       title: 'Notices & Polls',
-      feature: 'Feature 16',
-      desc: 'Community notices are live in Documents; resident polls and recorded decisions are not built yet.',
-      icon: Shield,
-      path: '/security',
-      ready: false,
+      feature: 'Feature 16 (Notices live)',
+      desc: 'Managers publish urgent, general, AGM and social notices for their building. Residents read them and confirm with a read receipt.',
+      icon: Megaphone,
+      path: '/community',
+      ready: true,
     },
   ];
 
