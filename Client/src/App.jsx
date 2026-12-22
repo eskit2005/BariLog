@@ -22,6 +22,7 @@ import PreventiveMaintenanceView from './pages/PreventiveMaintenance/PreventiveM
 import VendorDirectoryView from './pages/VendorManagement/VendorDirectoryView';
 import SharedFacilitiesView from './pages/SharedFacilities/SharedFacilitiesView';
 import Notifications from './pages/Notifications/Notifications';
+import CommunityView from './pages/Community/CommunityView';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -79,6 +80,7 @@ export const App = () => {
             <Route path="vendors" element={<VendorDirectoryView />} />
             <Route path="facilities" element={<SharedFacilitiesView />} />
             <Route path="notifications" element={<Notifications />} />
+            <Route path="community" element={<CommunityView />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

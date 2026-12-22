@@ -12,7 +12,7 @@
 
 **Documentation roles:** This README covers setup, current behavior, and API usage. [FEATURES.md](FEATURES.md) defines the full product scope and implementation gaps. [DESIGN.md](DESIGN.md) defines visual rules and labels future interface patterns.
 
-**Status checked against source: 2026-12-19.** All eight apartment, resident, and finance features (**01–08**) plus visitor management (**14**) and the parcel register (**15**) are implemented across the Spring Boot backend, Flyway-managed SQLite schema (`V1`–`V21`), and React frontend. Two out-of-scope modules (Community Marketplace, CommuteMate) also ship. Maintenance, facilities, notices/polls, incidents, notifications, analytics, and audit remain planned or partial.
+**Status checked against source: 2026-12-19.** All eight apartment, resident, and finance features (**01–08**) plus visitor management (**14**) and the parcel register (**15**) are implemented across the Spring Boot backend, Flyway-managed SQLite schema (`V1`–`V21`), and React frontend. Two out-of-scope modules (Community Marketplace, CommuteMate) also ship. Maintenance, facilities, incidents, notifications, analytics, and audit remain planned or partial.
 
 ---
 
@@ -212,7 +212,7 @@ Statuses reflect the current codebase (`main`).
 |                                | 13     | Shared Facility Booking (Rooftop, Hall)             | **Ilham**   | **Implemented**                                    |
 | **D. Security & Community**    | **14** | **Visitor Pre-Approval & Entry Logs (Guest Ashbe)** | **Alid**    | **Implemented**                                    |
 |                                | **15** | **Parcel & Courier Delivery Register**              | **Farhan**  | **Implemented**                                    |
-|                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Partial: notices only                              |
+|                                | 16     | Notices, Resident Polls & Decisions                 | **Ilham**   | Implemented: notices, polls, AGM resolutions       |
 |                                | 17     | Incident & Emergency Incident Broadcast             | **Farhan**  | Partial: reporting + resolve only; alerts via 18   |
 | **E. Intelligence & Audit**    | **18** | **Smart Notifications & Reminders**                 | **Ibrahim** | **Implemented**                                    |
 |                                | 19     | Building Performance Analytics                      | —           | Partial: occupancy statistics only                 |
@@ -872,3 +872,17 @@ Open `/facilities` as a resident or manager/admin. Managers create facilities pe
 | POST | `/api/facilities/bookings` | Resident |
 | PATCH | `/api/facilities/bookings/{id}/decision` | Manager/Admin (`{"status":"APPROVED"|"REJECTED","note":"..."}`) |
 | PATCH | `/api/facilities/bookings/{id}/cancel` | Booking owner or Manager/Admin |
+
+---
+
+## Notices, Polls & Community Decisions (Feature 16)
+
+Open `/community` as a resident, manager or admin. The page has three sections: Noticeboard, Polls, and AGM & Resolutions.
+
+- **Noticeboard**: Managers/admins publish a notice for a building they manage with a category (`URGENT`, `GENERAL`, `AGM`, `SOCIAL`), a title, a body, and an optional expiry time. They can edit, archive, and restore notices and see the read count.
+- **Resident view**: Residents see non-archived, non-expired notices of their buildings, filter by category, and mark a notice as read. Each resident has one read receipt per notice.
+- **Notice API**: `GET /api/notices?buildingId=&category=`, `GET /api/notices/{id}`, `POST /api/notices`, `PUT /api/notices/{id}`, `PATCH /api/notices/{id}/archive`, `PATCH /api/notices/{id}/restore`, `PATCH /api/notices/{id}/read`. Schema: `V29__notices.sql`.
+- **Polls**: Managers/admins create a poll for a building they manage with a question, 2–10 unique options, and a future end date. Residents see their building's open and closed polls and vote once. Vote counts stay hidden from residents while the poll is open and show after it closes; managers/admins always see counts. Schema: `V30__polls.sql`.
+- **Poll API**: `GET /api/polls?buildingId=`, `GET /api/polls/{id}`, `POST /api/polls`, `POST /api/polls/{id}/vote`. Schema: `V30__polls.sql`.
+- **AGM Minutes & Resolutions**: Managers/admins record AGM minutes and a binding resolution for a managed building with a title, meeting date, minutes text, and resolution text, and can edit the record. Residents view their building's records and confirm they have read each resolution; each user has one confirmation per decision, and managers see the count. Schema: `V31__community_decisions.sql`.
+- **Decision API**: `GET /api/decisions?buildingId=`, `GET /api/decisions/{id}`, `POST /api/decisions`, `PUT /api/decisions/{id}`, `PATCH /api/decisions/{id}/read`.

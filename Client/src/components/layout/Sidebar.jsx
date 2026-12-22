@@ -18,6 +18,7 @@ import {
   Store,
   Car,
   BarChart3,
+  Megaphone,
   LogOut
 } from 'lucide-react';
 import Logo from '../common/Logo';
@@ -81,6 +82,9 @@ export const Sidebar = ({ user, onLogout }) => {
       : []),
     ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
       ? [{ label: 'CommuteMate', to: '/commutemate', icon: Car, count: commuteMateCount }]
+      : []),
+    ...(['RESIDENT', 'MANAGER', 'ADMIN'].includes(user?.role)
+      ? [{ label: 'Notices & Polls', to: '/community', icon: Megaphone }]
       : []),
     { label: 'Audit & Analytics', to: '/analytics', icon: BarChart3, badge: 'Soon' },
   ];
