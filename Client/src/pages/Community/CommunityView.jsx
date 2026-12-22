@@ -7,6 +7,7 @@ import {
   getNotices, createNotice, updateNotice, archiveNotice, restoreNotice, markNoticeRead, getBuildings,
 } from '../../services/api';
 import { modalStyles } from '../../components/modals/CreateBuildingModal';
+import PollsSection from './PollsSection';
 
 /* =============================================================================
    Notices, Polls, and Community Decisions (Feature 16) — Chunk 1: Notices.
@@ -158,6 +159,7 @@ export const CommunityView = () => {
   const [banner, setBanner] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [section, setSection] = useState('notices');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -205,6 +207,18 @@ export const CommunityView = () => {
 
   return (
     <div style={styles.container}>
+      <div style={styles.sectionTabs}>
+        {[{ id: 'notices', label: 'Noticeboard' }, { id: 'polls', label: 'Polls' }, { id: 'decisions', label: 'AGM & Resolutions' }].map((s) => (
+          <button
+            key={s.id}
+            onClick={() => setSection(s.id)}
+            style={{ ...styles.sectionTab, ...(section === s.id ? styles.sectionTabActive : {}) }}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      {section === 'notices' && (<>
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Notices &amp; Polls</h1>
@@ -294,12 +308,23 @@ export const CommunityView = () => {
       {editing && (
         <NoticeModal notice={editing} onClose={() => setEditing(null)} onSaved={() => { setBanner('Notice updated.'); load(); }} />
       )}
+      </>)}
+      {section === 'polls' && <PollsSection />}
     </div>
   );
 };
 
 const styles = {
   container: { display: 'flex', flexDirection: 'column', gap: '18px' },
+  sectionTabs: {
+    display: 'inline-flex', alignSelf: 'flex-start', gap: '4px', padding: '4px', borderRadius: '10px',
+    backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border-hairline)', flexWrap: 'wrap',
+  },
+  sectionTab: {
+    padding: '7px 14px', borderRadius: '7px', border: 'none', background: 'transparent',
+    color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
+  },
+  sectionTabActive: { backgroundColor: 'var(--bg-surface)', color: 'var(--brand-primary)', boxShadow: '0 1px 2px rgba(0,0,0,0.08)' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' },
   title: { fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' },
   subtitle: { fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '4px', maxWidth: '620px', lineHeight: 1.5 },

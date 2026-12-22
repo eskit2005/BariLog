@@ -1035,3 +1035,16 @@ export const restoreNotice = (id) =>
   apiFetch(`/notices/${id}/restore`, { method: 'PATCH' });
 export const markNoticeRead = (id) =>
   apiFetch(`/notices/${id}/read`, { method: 'PATCH' });
+
+// ---- Feature 16: Polls ----
+export const getPolls = (params = {}) => {
+  const qs = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+  ).toString();
+  return apiFetch(`/polls${qs ? `?${qs}` : ''}`);
+};
+export const getPoll = (id) => apiFetch(`/polls/${id}`);
+export const createPoll = (payload) =>
+  apiFetch('/polls', { method: 'POST', body: JSON.stringify(payload) });
+export const votePoll = (id, optionId) =>
+  apiFetch(`/polls/${id}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) });
